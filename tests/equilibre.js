@@ -1,0 +1,16 @@
+const fs=require('fs'),vm=require('vm');const dir=process.argv[2];
+const src=['pose','moves','fighter','body','touch','ai'].filter(f=>fs.existsSync((fs.existsSync(dir+'/js/moteur')?dir+'/js/moteur/':dir+'/js/')+f+'.js')).map(f=>fs.readFileSync((fs.existsSync(dir+'/js/moteur')?dir+'/js/moteur/':dir+'/js/')+f+'.js','utf8')).join('\n')+`
+;globalThis.run=function(sa,sb,la,lb,stage,maxT,size){G.stage=STAGES[stage];const mk=(i,s,l)=>new Fighter({slot:i,team:i%2,ctrl:'ai',style:s,level:l,color:'#111111',name:''+i});
+ G.f=[mk(0,sa,la),mk(1,sb,lb)];if(size===2)G.f.push(mk(2,sb,la),mk(3,sa,lb));G.f.forEach((f,i)=>f.spawn((i%2?1:-1)*(110+(i>1?70:0)),i%2?-1:1));G.slow=0;G.ts=1;G.fx=[];G.pops=[];
+ let t=0,doom=0;const st={};while(t<maxT){for(const f of G.f)think(f);stepWorld();t++;for(const f of G.f){st[f.state]=(st[f.state]||0)+1;for(const v of [f.x,f.y,f.hipY,f.grd,f.cur[0],f.cur[2],f.J.head.x])if(!Number.isFinite(v))throw new Error('NaN '+f.state+' '+(f.move&&f.move.id)+' t'+t);
+   if(f.alive&&f.state!=='stand'&&f.t>400&&!f.state.startsWith('win'))throw new Error('stuck '+f.state+' '+f.t);const w=Math.max(...[2,3,5].map(i=>Math.abs(f.cur[i])));if(w>420)throw new Error('spring '+f.state+w);}
+  const live=[0,1].map(k=>G.f.some(f=>f.team===k&&f.alive&&!f.out));if(!live[0]||!live[1]){return{t,win:live[0]?0:live[1]?1:-1,ej:G.f.some(f=>f.out&&f.team!==(live[0]?0:1)&&f.dmg.h<100&&f.dmg.b<100),st,f:G.f.map(f=>f.stats),dm:G.f.map(f=>f.dmg)}}}
+ return{t,win:-1,to:1,st,f:G.f.map(f=>f.stats),dm:G.f.map(f=>f.dmg),pos:G.f.map(f=>[f.state,f.x|0,f.y|0,f.grd|0])}};globalThis.S=STYLES;globalThis.REACH=REACH;globalThis.MV=MOVES;`;
+vm.runInThisContext(src);
+const LD=[0,0,0];let LN=0;const N=+process.argv[3]||12,ids=Object.keys(S);let tot={},ej=0,ko=0,to=0,T=0,n=0,per=0,par=0,hits=0,ST={};
+for(const stage of (process.argv[4]||'falaise,toits,bambous').split(',')){let s={ej:0,ko:0,to:0,T:0,n:0};for(const a of ids)for(const b of ids)if(a!==b)for(let i=0;i<N;i++){const r=run(a,b,1,1,stage,60*240,1);s.n++;s.T+=r.t;if(r.to){s.to++;if(s.to<3)console.log('timeout',a,b,JSON.stringify(r.pos),JSON.stringify(r.dm))}else{const d=r.dm[1-r.win]||r.dm[0];LD[0]+=d.h;LD[1]+=d.b;LD[2]+=d.l;LN++;} if(r.to);else if(r.ej)s.ej++;else s.ko++;for(const f of r.f){per+=f.perfect;par+=f.parry;hits+=f.hits}for(const k in r.st)ST[k]=(ST[k]||0)+r.st[k];
+ tot[a]=tot[a]||[0,0];tot[b]=tot[b]||[0,0];tot[a][1]++;tot[b][1]++;if(r.win===0)tot[a][0]++;if(r.win===1)tot[b][0]++;n++}console.log(stage,'moy',(s.T/s.n/60).toFixed(1)+'s','ejections',s.ej,'KO',s.ko,'timeout',s.to)}
+console.log('degats perdant',LD.map(x=>(x/LN).toFixed(0)));console.log('victoires',Object.fromEntries(ids.map(i=>[i,(tot[i][0]/tot[i][1]*100).toFixed(0)+'%'])),'par match: esq parf',(per/n).toFixed(1),'parades',(par/n).toFixed(1),'coups',(hits/n).toFixed(1));
+const sum=Object.values(ST).reduce((a,b)=>a+b);console.log(Object.entries(ST).sort((a,b)=>b[1]-a[1]).map(([k,v])=>k+' '+(v/sum*100).toFixed(1)).join(', '));
+if(process.argv[4])process.exit(0);let w=[0,0,0];for(let i=0;i<40;i++){const r=run('boxe','boxe',2,0,'falaise',14400,1);w[r.win+1]++}console.log('difficile vs facile [nul,diff,fac]',w);
+let q=0;for(let i=0;i<20;i++){const r=run('boxe','tkd',1,1,'toits',18000,2);q+=r.t}console.log('2v2 moy',(q/20/60).toFixed(1)+'s');

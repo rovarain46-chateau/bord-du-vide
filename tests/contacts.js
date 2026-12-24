@@ -1,0 +1,13 @@
+/* enfoncement visible : coup porté, coup esquivé, corps contre corps, bras au repos */
+const fs=require('fs'),vm=require('vm'),dir=process.argv[2],full=process.argv[3];
+vm.runInThisContext(['pose','moves','fighter','body','touch','ai'].filter(f=>fs.existsSync((fs.existsSync(dir+'/js/moteur')?dir+'/js/moteur/':dir+'/js/')+f+'.js')).map(f=>fs.readFileSync((fs.existsSync(dir+'/js/moteur')?dir+'/js/moteur/':dir+'/js/')+f+'.js','utf8')).join('\n')+(fs.existsSync(dir+'/js/moteur/touch.js')?'':fs.readFileSync(process.argv[4],'utf8').replace(/function contacts[\s\S]*$/,''))+`
+;const mk=(i,st)=>new Fighter({slot:i,team:i,ctrl:'x',style:st,level:3,color:'#111111',name:''}),stat=()=>({n:0,o:0,big:0,max:0,at:''});
+const R={porte:stat(),esquive:stat(),corps:stat(),bras:stat()},per={};function add(k,g,at){const r=R[k],p=Math.max(0,-g);r.n++;r.o+=p;if(p>2){r.big++;}if(p>r.max){r.max=p;r.at=at}if(p>2&&k!=='bras'){per[at]=per[at]||[0,0];per[at][0]++;per[at][1]=Math.max(per[at][1],p)}}
+for(const s in STYLES){const ids=new Set();for(const k in STYLES[s].m){const v=STYLES[s].m[k];if(typeof v!=='string')v.forEach(i=>ids.add(i))}
+for(const vs of ['boxe','lutte'])for(const id of ids)for(const q of [62,80,100,125])for(const dz of ['',' garde','slip','back','duck','weave']){const m=MOVES[id];G.stage=STAGES.falaise;G.ts=1;G.slow=0;G.stop=0;G.fx=[];G.f=[mk(0,s),mk(1,vs)];const[a,b]=G.f;a.spawn(-q/2,1);b.spawn(q/2,-1);for(let i=0;i<12;i++)stepWorld();if(m.air){a.ground=false;a.y=95;a.vy=2;a.state='air'}startAttack(a,id);let did=false;
+for(let i=0;i<70;i++){if(dz===' garde')b.cmd.G=true;else if(dz&&!did&&a.t>=m.a[0]-6){did=true;b.cmd.x={slip:0,back:1,duck:0,weave:-1}[dz];b.cmd.y=dz==='duck'?-1:0;startDodge(b);b.cmd.x=b.cmd.y=0}
+stepWorld();if(a.state!=='attack'||a.move.id!==id)break;if(b.rag||b.out)break;const at=id+(dz?' '+dz:'');const dod=b.state==='dodge'||b.perfect&&b.inv>0;const g=strikeGapT(a,b,dod);if(a.t>=m.a[0]-3&&a.t<m.a[1]+6)add(dod?'esquive':'porte',g,at);add('corps',coreGap(a,b),at);
+for(const c of [ARM.R,ARM.L])if(b.state!=='launch')add('bras',limbGap(b,c,solids(a,b)),at)}}}
+function strikeGapT(f,v,d){const m=f.move,S=solids(v,f,false,m.z==='l'&&!d);let g=1e9;for(const b of m.b.split(','))if(STR[b])g=Math.min(g,limbGap(f,STR[b],S));else if(BLUNT[b])g=Math.min(g,bluntGap(f,BLUNT[b],S));else g=Math.min(g,coreGap(f,v));return g}
+for(const k in R){const r=R[k];console.log(k.padEnd(8),'images',r.n,'moyen',(r.o/r.n).toFixed(2),'plus de 2 px',(100*r.big/r.n).toFixed(1)+'%','max',r.max.toFixed(1),r.at)}
+if(${full?1:0})console.log(Object.entries(per).sort((x,y)=>y[1][0]-x[1][0]).slice(0,26).map(e=>e[0]+' '+e[1][0]+' max'+e[1][1].toFixed(0)).join(' | '))`);

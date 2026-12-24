@@ -1,0 +1,6 @@
+const fs=require('fs'),vm=require('vm'),dir=process.argv[2];
+vm.runInThisContext(['pose','moves','fighter','body','touch','ai'].filter(f=>fs.existsSync((fs.existsSync(dir+'/js/moteur')?dir+'/js/moteur/':dir+'/js/')+f+'.js')).map(f=>fs.readFileSync((fs.existsSync(dir+'/js/moteur')?dir+'/js/moteur/':dir+'/js/')+f+'.js','utf8')).join('\n')+`
+;const bad=[],ok=[];for(const s in STYLES){const ids=new Set();for(const k in STYLES[s].m){const v=STYLES[s].m[k];(typeof v==='string'?['@'+v]:v).forEach(i=>ids.add(i))}
+for(const id of ids){const t=id[0]==='@',m=MOVES[id]||{};let hits=[];for(const q of [50,70,90,110,130,150]){G.stage=STAGES.falaise;G.ts=1;G.slow=0;G.stop=0;const mk=(i,st)=>new Fighter({slot:i,team:i,ctrl:'x',style:st,level:3,color:'#111111',name:''});
+G.f=[mk(0,s),mk(1,'boxe')];const[a,b]=G.f;a.spawn(-q/2,1);b.spawn(q/2,-1);for(let i=0;i<10;i++)stepWorld();if(m.air){a.ground=false;a.y=95;a.vy=2;a.state='air'}startAttack(a,id);let z='';for(let i=0;i<90&&!z;i++){stepWorld();if(b.dmg.h+b.dmg.b+b.dmg.l>0)z=b.dmg.h?'h':b.dmg.b?'b':'l'}hits.push(z||'-')}
+const exp=t?THROWS[id.slice(1)].z:m.z;(hits.filter(h=>h===exp).length>=2?ok:bad).push(s+' '+id+' vise '+exp+' -> '+hits.join(' '))}}console.log('ok',ok.length,'faibles',bad.length);console.log(bad.join('\\n'))`);

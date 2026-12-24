@@ -1,0 +1,4 @@
+/* 2 contre 2 et niveaux */
+const src=require('fs').readFileSync(process.argv[1].replace('duo.js','equilibre.js'),'utf8').split('const LD=')[0];eval(src.replace("vm.runInThisContext(src);","vm.runInThisContext(src);globalThis.R=run;"));
+if(process.argv[3]==='niv'){for(const [a,b] of [[2,0],[2,1],[1,0]]){let w=[0,0,0];for(let i=0;i<24;i++){const k=['boxe','tkd','lutte','capo'][i%4];const r=R(k,k,a,b,'falaise',14400,1);w[r.win+1]++}console.log('niveau',a,'contre',b,'nul/fort/faible',w.join('/'))}}
+else{let q=0,n=0,duo=0,to=0;const ks=['boxe','tkd','lutte','capo'];for(let i=0;i<20;i++){const r=R(ks[i%4],ks[(i+1+(i>>2))%4],1,1,['falaise','toits','bambous'][i%3],18000,2);q+=r.t;n++;if(r.to)to++;duo+=r.f.reduce((s,f)=>s+(f.duo||0),0)}console.log('2v2 moy',(q/n/60).toFixed(1)+'s','attaques a deux',(duo/n).toFixed(1),'timeout',to)}

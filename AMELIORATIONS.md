@@ -1,0 +1,39 @@
+# Bord du vide : améliorations
+
+Chaque ligne a son critère. « Fait » veut dire vérifié, pas seulement écrit.
+
+## Fait
+
+| Amélioration | Critère |
+|---|---|
+| Un coup porté s'arrête à la surface du corps | moins de 1 % des images où un membre entre de plus de 2 px |
+| Une esquive passe vraiment à côté | moins de 1 % des images où le coup touche l'esquiveur |
+| Les deux corps ne se traversent plus | 0 % des images |
+| Réactions aux coups selon la zone, l'angle et la force | trois amplitudes, sept réactions, chacune vue image par image |
+| Projections à deux corps liés | cinq projections, mains sur le corps jusqu'au lâcher |
+| Endurance et essoufflement retirés | plus aucune jauge ni règle de fatigue |
+| Garde qui s'use puis se brise | la garde revient seule dès qu'on arrête de bloquer |
+| Trois enchaînements propres à chaque style | le dernier coup est plus fort et porte un nom |
+| Attaque à deux en équipe | deux alliés qui touchent la même cible en moins d'une demi-seconde |
+| Rattrapage du bord : une main attrape, le corps se balance, puis remonte | aucune articulation ne saute de plus de 12 px d'une image à l'autre (76 avant) |
+| Jambes abîmées : il boite | la hanche tombe sur la jambe touchée |
+| Relevés au choix | roulade avant ou arrière, bond, ou relevé simple |
+| Coup lancé après une course | l'élan reste valable un court instant |
+| IA contre IA | vitesse réglable, combat suivant au hasard, enchaînement automatique |
+| Parcours de huit adversaires | progression gardée d'une fois à l'autre |
+| Leçon par style | un robot les termine toutes les quatre avec les vraies touches |
+| Entraînement | partenaire immobile, en garde, qui attaque ou IA |
+| Menus refaits | clavier, manette, souris et doigt |
+| Réglages | volume, vitesse, secousses, vibrations, taille et place des boutons |
+| Partie Wi-Fi de deux à quatre joueurs | duel, équipes, ou ensemble contre l'IA |
+| Application installable | se met à jour seule à l'ouverture, marche hors ligne |
+
+## Ensuite
+
+1. Essai sur de vrais téléphones : taille des boutons, fluidité, vibrations.
+2. Écoute au casque : niveau et caractère de chaque impact.
+3. Musique de combat et de menu.
+4. Une quatrième arène avec un sol qui bouge.
+5. Un cinquième style.
+6. Revoir la fin du combat sous un autre angle.
+7. Défis du jour : règles différentes chaque jour.

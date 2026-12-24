@@ -1,0 +1,24 @@
+BORD DU VIDE
+
+Jouer sur cet ordinateur
+  Double-clique sur « Jouer ». Le jeu s'ouvre dans le navigateur.
+  Laisse la fenêtre noire ouverte pendant que tu joues.
+
+Jouer à plusieurs sur le même Wi-Fi
+  1. Lance « Jouer » sur l'ordinateur. La première fois, Windows peut demander
+     si Node.js peut utiliser le réseau : accepte pour les réseaux privés.
+  2. Choisis « Partie Wi-Fi ».
+  3. Sur chaque téléphone, scanne le code affiché.
+
+Installer comme une application
+  Dans Chrome ou Edge, ouvre le jeu puis clique sur l'icône d'installation
+  à droite de la barre d'adresse.
+
+Le dossier
+  index.html, style.css     la page
+  js/moteur                 squelette, coups, chutes, contacts, IA
+  js/app                    menus, commandes, leçons, Wi-Fi
+  serveur.js, Jouer.bat     lancement et partie Wi-Fi
+  sw.js, manifest, icones   application installable
+  tests                     vérifications : node tests/tout.js
+  AMELIORATIONS.md          ce qui est fait et ce qui peut suivre
