@@ -16,6 +16,7 @@ Chaque ligne a son critère. « Fait » veut dire vérifié, pas seulement écri
 | Trois enchaînements propres à chaque style | le dernier coup est plus fort et porte un nom |
 | Attaque à deux en équipe | deux alliés qui touchent la même cible en moins d'une demi-seconde |
 | Rattrapage du bord : une main attrape, le corps se balance, puis remonte | aucune articulation ne saute de plus de 12 px d'une image à l'autre (76 avant) |
+| Mise à jour en ligne : chaque fichier porte une empreinte (`node tests/version.js ecrire` avant l'envoi) | aucun mélange entre ancienne et nouvelle version à l'ouverture |
 | Jambes abîmées : il boite | la hanche tombe sur la jambe touchée |
 | Relevés au choix | roulade avant ou arrière, bond, ou relevé simple |
 | Coup lancé après une course | l'élan reste valable un court instant |

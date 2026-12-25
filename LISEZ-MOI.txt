@@ -1,5 +1,9 @@
 BORD DU VIDE
 
+Jouer en ligne, sur ordinateur ou téléphone
+  https://rovarain46-chateau.github.io/bord-du-vide/
+  Le jeu se met à jour seul à chaque ouverture.
+
 Jouer sur cet ordinateur
   Double-clique sur « Jouer ». Le jeu s'ouvre dans le navigateur.
   Laisse la fenêtre noire ouverte pendant que tu joues.
