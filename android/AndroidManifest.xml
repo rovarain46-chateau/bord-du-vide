@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android" package="io.github.rovarain46chateau.borduvide">
   <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.VIBRATE" />
+  <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+  <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+  <uses-permission android:name="android.permission.WAKE_LOCK" />
   <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
   <application android:label="Bord du vide" android:icon="@mipmap/icone" android:theme="@style/Jeu" android:appCategory="game" android:allowBackup="true" android:usesCleartextTraffic="false">
     <activity android:name=".Jeu" android:exported="true" android:launchMode="singleTask" android:screenOrientation="sensorLandscape"

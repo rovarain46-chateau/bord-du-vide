@@ -30,7 +30,10 @@ public class Jeu extends Activity {
   static final Object VERROU = new Object();
   static final AtomicBoolean ENCOURS = new AtomicBoolean();
   static long vu = 0;
+  static final Pattern NUMERO = Pattern.compile("<meta name=\"jeu\" content=\"(\\d+)\">");
   private WebView web;
+  private Reseau reseau;
+  private final List<String> arrives = new ArrayList<>();
 
   @Override protected void onCreate(Bundle etat) {
     super.onCreate(etat);
@@ -56,19 +59,21 @@ public class Jeu extends Activity {
         try { startActivity(new Intent(Intent.ACTION_VIEW, r.getUrl())); } catch (Exception e) { Log.i(TAG, "lien ignoré"); }
         return true;
       }
-      @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { recreate(); return true; }
+      @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { reseau.fermer(); recreate(); return true; }
     });
     /* le service worker du site ferait double emploi avec les fichiers du téléphone */
     ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
       @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest r) { return absent(); }
     });
+    reseau = new Reseau(getApplicationContext(), this::livrer);
+    web.addJavascriptInterface(new Pont(), "Appli");
     setContentView(web);
     web.loadUrl(SITE);
   }
 
   @Override protected void onResume() { super.onResume(); web.onResume(); pleinEcran(); chercher(); }
   @Override protected void onPause() { web.onPause(); super.onPause(); }
-  @Override protected void onDestroy() { web.destroy(); super.onDestroy(); }
+  @Override protected void onDestroy() { reseau.fermer(); WebView w = web; web = null; w.destroy(); super.onDestroy(); }
   @Override public void onWindowFocusChanged(boolean f) { super.onWindowFocusChanged(f); if (f) pleinEcran(); }
 
   private void pleinEcran() {
@@ -80,6 +85,23 @@ public class Jeu extends Activity {
   @Override public void onBackPressed() {
     web.evaluateJavascript("(()=>{try{if(Game.screen==='home'&&!PadEdit.on&&!Keys.open)return 'sortir';dispatchEvent(new KeyboardEvent('keydown',{code:'Escape',key:'Escape',bubbles:true,cancelable:true}));return 'ok'}catch(e){return 'sortir'}})()",
       r -> { if (r == null || r.contains("sortir") || "null".equals(r)) finish(); });
+  }
+
+  /* ───── partie entre téléphones : la page parle au réseau par ici ───── */
+
+  final class Pont {
+    @JavascriptInterface public String heberger() { return reseau.heberger(); }
+    @JavascriptInterface public void relier(String ip, int n) { reseau.relier(ip, n); }
+    @JavascriptInterface public void envoyer(String t) { reseau.envoyer(1, t.getBytes(StandardCharsets.UTF_8)); }
+    @JavascriptInterface public void envoyerB(String b) { reseau.envoyer(2, android.util.Base64.decode(b, android.util.Base64.DEFAULT)); }
+    @JavascriptInterface public void fermer() { reseau.fermer(); }
+  }
+
+  /** Les messages arrivés entre deux images partent ensemble vers la page. */
+  private void livrer(int n, String quoi, String d) {
+    String m = "[" + n + ",\"" + quoi + "\"," + org.json.JSONObject.quote(d) + "]"; boolean seul;
+    synchronized (arrives) { arrives.add(m); seul = arrives.size() == 1; }
+    if (seul) runOnUiThread(() -> { String l; synchronized (arrives) { l = String.join(",", arrives); arrives.clear(); } if (web != null) web.evaluateJavascript("Fil.recu([" + l + "])", null); });
   }
 
   /* ───── fichiers du jeu ───── */
@@ -136,7 +158,8 @@ public class Jeu extends Activity {
     File base = c.getFilesDir(), neuf = new File(base, "neuf"), pret = new File(base, "pret");
     byte[] page = prendre("?t=" + System.currentTimeMillis()); String html = new String(page, StandardCharsets.UTF_8);
     if (!html.contains("<title>Bord du vide</title>") || !html.contains("</html>")) throw new IOException("page inattendue");
-    if (Arrays.equals(page, lire(ouvrir(c, "index.html")))) { synchronized (VERROU) { effacer(pret); } return "déjà à jour"; }
+    byte[] ici = lire(ouvrir(c, "index.html")); if (numero(html) < numero(new String(ici, StandardCharsets.UTF_8))) return "version du téléphone plus récente";
+    if (Arrays.equals(page, ici)) { synchronized (VERROU) { effacer(pret); } return "déjà à jour"; }
     File pi = new File(pret, "index.html"); if (pi.exists() && Arrays.equals(page, lire(new FileInputStream(pi)))) return "nouvelle version déjà prête";
     effacer(neuf); int n = 0, pris = 0; Matcher m = FICHIER.matcher(html);
     while (m.find()) {
@@ -150,6 +173,8 @@ public class Jeu extends Activity {
     synchronized (VERROU) { effacer(pret); if (!neuf.renameTo(pret)) throw new IOException("rangement impossible"); }
     return "nouvelle version prête, " + pris + " fichiers pris sur " + n;
   }
+
+  static int numero(String html) { Matcher m = NUMERO.matcher(html); return m.find() ? Integer.parseInt(m.group(1)) : 0; }
 
   static byte[] prendre(String p) throws IOException {
     HttpURLConnection h = (HttpURLConnection) new URL(SITE + p).openConnection(); h.setConnectTimeout(15000); h.setReadTimeout(20000); h.setUseCaches(false);

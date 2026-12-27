@@ -1,16 +1,41 @@
 'use strict';
 /* Partie Wi-Fi : un seul appareil calcule le combat (l'hôte), les autres envoient leurs touches et reçoivent l'image du squelette. */
 const NETJ = Object.keys(newJoints()), FH = 17, SN = FH + NETJ.length * 3, HD = 8; /* taille d'un combattant, d'un en-tête */
+/* Le code de partie est l'adresse de l'hôte sur le réseau local, écrite en 5 caractères : aucun service en ligne n'est nécessaire. */
+const Code = {
+  A: '0123456789ABCDEFGHJKMNPQRSTVWXYZ', K: 20482321, X: 11184810, M: 33554432,
+  mul(a, b) { return Number(BigInt(a) * BigInt(b) % BigInt(this.M)); },
+  of(ip) { const p = String(ip).split('.').map(Number); if (p.length !== 4 || p.some(v => !(v >= 0 && v < 256))) return ''; const [a, b, c, d] = p, l = c * 256 + d, n = a === 192 && b === 168 ? l : a === 172 && b > 15 && b < 32 ? 65536 * (b - 15) + l : a === 10 ? 16777216 + 65536 * b + l : -1; if (n < 0) return ''; let v = this.mul(n, this.K) ^ this.X, s = ''; for (let i = 0; i < 5; i++) { s = this.A[v & 31] + s; v >>= 5; } return s; },
+  ip(s) { let v = 0; for (const c of s) { const i = this.A.indexOf(c); if (i < 0) return ''; v = v * 32 + i; } if (s.length !== 5) return ''; if (!this.I) { let i = 1; for (let k = 0; k < 6; k++) i = this.mul(i, (2 - this.mul(this.K, i) + this.M) % this.M); this.I = i; } const n = this.mul(v ^ this.X, this.I), l = (n >> 8 & 255) + '.' + (n & 255); return n < 65536 ? '192.168.' + l : n < 65536 * 17 ? '172.' + ((n >> 16) + 15) + '.' + l : n >= 16777216 ? '10.' + (n >> 16 & 255) + '.' + l : ''; }
+};
+/* Même usage qu'un WebSocket, mais transporté par l'application Android */
+class Fil {
+  constructor(ip) { this.readyState = 0; this.bufferedAmount = 0; this.n = Fil.n = (Fil.n || 0) + 1; Fil.cur = this; Appli.relier(ip, this.n); }
+  static recu(l) { for (const [n, k, d] of l) { const w = Fil.cur; if (w && w.n === n) w.event(k, d); } }
+  event(k, d) {
+    if (k === 'o') { this.readyState = 1; if (this.onopen) this.onopen(); } else if (k === 't') this.onmessage({ data: d });
+    else if (k === 'b') { const s = atob(d), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); this.onmessage({ data: u.buffer }); }
+    else if (k === 'c') { this.readyState = 3; Fil.cur = null; if (this.onclose) this.onclose(); }
+  }
+  send(d) { if (typeof d === 'string') Appli.envoyer(d); else Appli.envoyerB(btoa(String.fromCharCode(...new Uint8Array(d)))); }
+  close() { this.readyState = 3; if (Fil.cur === this) Fil.cur = null; Appli.fermer(); }
+}
 const Net = {
-  ws: null, role: null, id: 0, host: 0, peers: [], urls: [], opt: { how: 'duel', stage: 'falaise', rounds: 2, level: 1 }, inp: {}, q: [], ev: null, seq: 0, last: '', live: false,
+  ws: null, role: null, id: 0, host: 0, peers: [], urls: [], opt: { how: 'duel', stage: 'falaise', rounds: 2, level: 1 }, inp: {}, q: [], ev: null, seq: 0, last: '', live: false, typed: '',
   /* ───── salon ───── */
   async open() {
-    this.draw(); if (this.ws) return; let ok = null; try { const r = await fetch('salon.json', { cache: 'no-store' }); if (r.ok) ok = await r.json(); } catch (e) { } if (!ok || !Array.isArray(ok.urls)) { this.off = true; return this.draw(); }
-    this.off = false; this.urls = ok.urls; const s = Game.cfg.slots[0], w = this.ws = new WebSocket(`ws://${location.host}/salon`); w.binaryType = 'arraybuffer';
-    w.onopen = () => this.send({ t: 'me', style: s.style, color: s.color }); w.onmessage = e => { if (typeof e.data === 'string') { let m; try { m = JSON.parse(e.data); } catch (_) { return; } this.on(m); } else this.snap(new Int16Array(e.data)); };
-    w.onclose = () => { this.ws = null; const was = this.live; this.role = null; this.live = false; this.peers = []; if (was) { Game.playing = false; Game.paused = false; $('#pause').hidden = true; } if (Game.screen === 'wifi' || was) { UI.show('wifi'); } };
+    this.draw(); if (this.ws || window.Appli) return; let ok = null; try { const r = await fetch('salon.json', { cache: 'no-store' }); if (r.ok) ok = await r.json(); } catch (e) { } if (!ok || !Array.isArray(ok.urls)) { this.off = true; return this.draw(); }
+    this.off = false; this.urls = ok.urls; this.join(new WebSocket(`ws://${location.host}/salon`));
   },
-  leave() { const w = this.ws; this.live = false; this.role = null; this.ws = null; this.peers = []; if (w) { w.onclose = null; w.close(); } },
+  /* dans l'application : un téléphone crée la partie, les autres entrent son code */
+  create() { const ip = Appli.heberger(); if (!ip) { this.note = 'Connecte-toi au Wi-Fi ou active ton partage de connexion, puis recommence.'; return this.draw(); } this.urls = [`http://${ip}:8471`]; this.join(new Fil('127.0.0.1')); this.draw(); },
+  enter() { const ip = Code.ip(this.typed); if (!ip) { this.note = 'Ce code n’existe pas. Vérifie-le sur l’autre téléphone.'; this.typed = ''; return this.draw(); } this.urls = [`http://${ip}:8471`]; this.typed = ''; this.join(new Fil(ip)); this.draw(); },
+  join(w) {
+    const s = Game.cfg.slots[0]; let met = false; this.ws = w; w.binaryType = 'arraybuffer';
+    w.onopen = () => { met = true; this.send({ t: 'me', style: s.style, color: s.color }); }; w.onmessage = e => { if (typeof e.data === 'string') { let m; try { m = JSON.parse(e.data); } catch (_) { return; } this.on(m); } else this.snap(new Int16Array(e.data)); };
+    w.onclose = () => { this.ws = null; if (window.Appli) { Appli.fermer(); this.note = met ? 'La partie est terminée : la connexion avec l’hôte est coupée.' : 'Partie introuvable. Vérifie le code, et que vous êtes tous sur le même Wi-Fi.'; } const was = this.live; this.role = null; this.live = false; this.peers = []; if (was) { Game.playing = false; Game.paused = false; $('#pause').hidden = true; } if (Game.screen === 'wifi' || was) { UI.show('wifi'); } };
+  },
+  leave() { this.typed = ''; const w = this.ws; this.live = false; this.role = null; this.ws = null; this.peers = []; if (w) { w.onclose = null; w.close(); } },
   send(o) { if (this.ws && this.ws.readyState === 1) this.ws.send(JSON.stringify(o)); },
   on(m) {
     const num = (v, a, b) => Math.min(b, Math.max(a, +v || 0));
@@ -60,13 +85,17 @@ const Net = {
   /* ───── écrans ───── */
   over() { const h = this.role === 'host'; $('#again').hidden = !h; $('#again').textContent = 'Revanche'; $('#again').dataset.next = ''; $('#change').textContent = h ? 'Salon' : 'Salon'; $('#overN').textContent = `${Game.score[0]} – ${Game.score[1]}` + (h ? '' : ''); },
   draw() {
-    const p = $('#wifiP'), L = $('#wifiL'), me = this.peers.find(q => q.id === this.id), h = this.role === 'host'; if (this.off) { p.textContent = 'Ouvre le jeu depuis ton ordinateur pour jouer à plusieurs.'; L.innerHTML = `<div class="stack"><div class="seats">${Object.keys(STYLES).map((k, i) => `<div class="seat"><img alt="" src="${portrait(k, COLORS[[0, 1, 5, 4][i]][1], ...SIGN[k], 130, 110, .6)}"><b>Joueur ${i + 1}</b></div>`).join('')}</div></div><ol class="steps"><li>Sur l’ordinateur, ouvre le dossier du jeu et lance « Jouer ».</li><li>Dans le jeu qui s’ouvre, choisis « Partie Wi-Fi ».</li><li>Sur chaque téléphone connecté au même Wi-Fi, scanne le code affiché.</li></ol>`; return; }
+    const p = $('#wifiP'), L = $('#wifiL'), me = this.peers.find(q => q.id === this.id), h = this.role === 'host'; L.className = window.Appli && !this.ws ? 'pick' : ''; if (this.off) { p.textContent = 'Pour jouer à plusieurs, il faut l’application Android ou un ordinateur sur le même Wi-Fi.'; L.innerHTML = `<div class="stack"><div class="seats">${Object.keys(STYLES).map((k, i) => `<div class="seat"><img alt="" src="${portrait(k, COLORS[[0, 1, 5, 4][i]][1], ...SIGN[k], 130, 110, .6)}"><b>Joueur ${i + 1}</b></div>`).join('')}</div></div><ol class="steps"><li>Dans l’application Android, ou avec « Jouer » sur un ordinateur, ouvre « Partie Wi-Fi ».</li><li>Dans l’application, touche « Créer une partie ».</li><li>Les autres entrent le code dans l’application, ou scannent l’image affichée.</li></ol>`; return; }
+    if (window.Appli && !this.ws) {
+      p.textContent = this.note || 'Tous les téléphones sur le même Wi-Fi, ou sur le partage de connexion de l’un d’eux. Pas besoin d’Internet.'; this.note = '';
+      L.innerHTML = `<div class="stack"><button class="main" data-a="create">Créer une partie</button><p>Un seul téléphone crée la partie. Il reçoit un code de 5 caractères à donner aux autres.</p></div><div class="join"><div class="codeT"><span>Rejoindre avec un code</span><b class="code" aria-live="polite">${this.typed.padEnd(5, '·')}</b></div><div class="codeK">${[...Code.A].map(c => `<button data-a="key" data-v="${c}">${c}</button>`).join('')}<button data-a="key" data-v="" aria-label="Effacer">←</button></div></div>`; return;
+    }
     if (!me) { p.textContent = 'Connexion au salon…'; L.innerHTML = ''; return; } const n = this.peers.length, i = this.peers.indexOf(me); p.textContent = this.note || (n < 2 ? 'En attente d’un deuxième joueur.' : h ? 'Tout le monde est là ? Lance le combat.' : 'L’hôte va lancer le combat.'); this.note = '';
-    const o = this.opt, sg = (a, l) => `<div class="seg sm">${segs(a, l, o[a])}</div>`, row = (t, x) => `<div class="row"><span>${t}</span>${x}</div>`, url = this.urls[0] || location.origin, taken = new Set(this.peers.filter(q => q !== me).map(q => q.color));
+    const o = this.opt, sg = (a, l) => `<div class="seg sm">${segs(a, l, o[a])}</div>`, row = (t, x) => `<div class="row"><span>${t}</span>${x}</div>`, url = this.urls[0] || location.origin, code = Code.of(url.replace(/^http:\/\/|:\d+$/g, '')), taken = new Set(this.peers.filter(q => q !== me).map(q => q.color));
     L.innerHTML = `<div class="stack"><div class="seats">${[0, 1, 2, 3].map(k => { const q = this.peers[k]; return q ? `<div class="seat ${q === me ? 'me' : ''}"><img alt="" src="${portrait(q.style, COLORS[q.color][1], ...SIGN[q.style], 130, 110, .6)}"><b>Joueur ${k + 1}</b>${q === me ? 'toi' : q.id === this.host ? 'hôte' : STYLES[q.style].n}</div>` : `<div class="seat free">Libre</div>`; }).join('')}</div>
       ${UI.styleCards(0, me.style, COLORS[me.color][1])}<div class="cols" role="group" aria-label="Couleur">${COLORS.map((k, q) => press1('color', q, me.color === q, '', `aria-label="${k[0]}" ${taken.has(q) ? 'disabled style="opacity:.25;' : 'style="'}background:${k[1]}"`)).join('')}</div>
       ${h ? row('Jeu', sg('how', [['duel', 'Un contre un'], ['equipes', 'Équipes'], ['coop', 'Ensemble contre l’IA']])) + row('Arène', sg('stage', Object.entries(STAGES).map(([k, s]) => [k, s.n]))) + row('Manches', sg('rounds', [[1, '1'], [2, '2'], [3, '3']])) + (o.how !== 'duel' ? row('Niveau de l’IA', sg('level', LEVELS.slice(0, 3).map((l, i) => [i, l.n]))) : '') + `<button class="main" data-a="go" ${n < 2 ? 'disabled' : ''}>Combattre</button>` : ''}</div>
-      <div class="join">${qrSvg(url)}<b>${url.replace(/[<>&"]/g, '')}</b><span>Même Wi-Fi, puis scanne ce code ou tape cette adresse.</span></div>`;
+      <div class="join">${code ? `<span>Code de la partie</span><b class="code">${code}</b>` : ''}<span>Sans l’application, sur le même Wi-Fi, scanne ou tape cette adresse :</span>${qrSvg(url)}<b>${url.replace(/[<>&"]/g, '')}</b></div>`;
   },
-  click(b) { const { a, v } = b.dataset, me = this.peers.find(q => q.id === this.id); Snd.init(); Snd.play('tick'); if (a === 'go') return this.go(); if (a === 'style' || a === 'color') { if (!me) return; me[a] = a === 'color' ? +v : v; const s = Game.cfg.slots[0]; s.style = me.style; s.color = me.color; this.send({ t: 'me', style: me.style, color: me.color }); } else if (this.role === 'host') { this.opt[a] = a === 'rounds' || a === 'level' ? +v : v; this.send({ t: 'opt', o: this.opt }); } this.draw(); const n = $(`#wifiL [data-a="${a}"][data-v="${v}"]`); if (n) n.focus({ preventScroll: true }); }
+  click(b) { const { a, v } = b.dataset, me = this.peers.find(q => q.id === this.id); Snd.init(); Snd.play('tick'); if (a === 'create') return this.create(); if (a === 'key') { this.typed = v ? (this.typed + v).slice(0, 5) : ''; if (this.typed.length === 5) return this.enter(); this.draw(); const k = $(`#wifiL [data-v="${v}"]`); if (k && !Input.touch) k.focus({ preventScroll: true }); return; } if (a === 'go') return this.go(); if (a === 'style' || a === 'color') { if (!me) return; me[a] = a === 'color' ? +v : v; const s = Game.cfg.slots[0]; s.style = me.style; s.color = me.color; this.send({ t: 'me', style: me.style, color: me.color }); } else if (this.role === 'host') { this.opt[a] = a === 'rounds' || a === 'level' ? +v : v; this.send({ t: 'opt', o: this.opt }); } this.draw(); const n = $(`#wifiL [data-a="${a}"][data-v="${v}"]`); if (n) n.focus({ preventScroll: true }); }
 };

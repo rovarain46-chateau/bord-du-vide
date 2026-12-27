@@ -19,7 +19,7 @@ javac -Xlint:-options --release 11 -encoding UTF-8 -cp "$P" -d sortie/classes sr
 paquet() { "$B/aapt2" link -I "$P" --manifest AndroidManifest.xml -A sortie/assets --min-sdk-version 24 --target-sdk-version 34 --version-code "$CODE" --version-name "$NOM" -o sortie/base.apk sortie/res.zip; (cd sortie/dex && zip -q -X ../base.apk classes.dex); "$B/zipalign" -f -p 4 sortie/base.apk "sortie/$1.apk"; rm sortie/base.apk; }
 paquet brut
 # fausse vieille version : une page et un fichier différents
-J=sortie/assets/jeu; printf '\n/* vieux */\n' >> $J/js/app/qr.js; H=$(md5sum $J/js/app/qr.js | cut -c1-8); sed -i "s/<title>/<title>ANCIENNE /; s/qr\.js?v=[0-9a-f]*/qr.js?v=$H/" $J/index.html; paquet vieux
+J=sortie/assets/jeu; printf '\n/* vieux */\n' >> $J/js/app/qr.js; H=$(md5sum $J/js/app/qr.js | cut -c1-8); sed -i "/<meta name=\"jeu\"/d; s/<title>/<title>ANCIENNE /; s/qr\.js?v=[0-9a-f]*/qr.js?v=$H/" $J/index.html; paquet vieux
 keytool -genkeypair -keystore sortie/essai.p12 -storetype PKCS12 -storepass essai123 -keypass essai123 -alias essai -keyalg RSA -keysize 2048 -validity 30 -dname CN=essai
 "$B/apksigner" sign --ks sortie/essai.p12 --ks-pass pass:essai123 sortie/vieux.apk
 if [ -f bord-du-vide.apk ]; then cp bord-du-vide.apk sortie/final.apk; else cp sortie/brut.apk sortie/final.apk; "$B/apksigner" sign --ks sortie/essai.p12 --ks-pass pass:essai123 sortie/final.apk; fi
