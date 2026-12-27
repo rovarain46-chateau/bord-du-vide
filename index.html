@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
 <title>Bord du vide</title>
-<meta name="jeu" content="6">
+<meta name="jeu" content="12">
 <meta name="claude:search" content="Jeu de combat de stickmen jouable dans le navigateur, sur ordinateur et sur téléphone. On frappe, on esquive, on pare et on éjecte l'adversaire hors de l'arène, en 1 contre 1, en 2 contre 2, en parcours de huit combats ou en regardant deux IA. Quatre styles : boxe, taekwondo, lutte, capoeira, chacun avec sa leçon et ses enchaînements. Stickman fighting game, façon Smash Bros et UFC.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <meta name="theme-color" content="#c5281e"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;1,800&display=swap">
 <link rel="icon" type="image/png" href="icones/icone-192.png">
-<link rel="stylesheet" href="style.css?v=d576cfd2"></head>
+<link rel="stylesheet" href="style.css?v=1b87f2ad"></head>
 <body data-s="home">
 <canvas id="game" aria-label="Arène de combat"></canvas>
 <div id="msg" role="status"></div>
@@ -17,6 +17,8 @@
   <nav id="menu">
     <button class="main" data-m="duel" data-t="Toi contre l’IA, ou à deux sur le même clavier.">1 contre 1</button>
     <button data-m="equipe" data-t="Un allié à tes côtés. Frappez la même cible ensemble.">2 contre 2</button>
+    <button data-m="survie" data-t="Seul ou à plusieurs contre des vagues d’ennemis. Un chef toutes les cinq vagues.">Survie</button>
+    <button data-m="tournoi" data-t="Huit combattants, trois tours, une coupe.">Tournoi</button>
     <button data-m="parcours" data-t="Huit adversaires à la suite, de plus en plus forts.">Parcours</button>
     <button data-m="spectateur" data-t="Choisis deux combattants et regarde-les se battre.">IA contre IA</button>
     <button data-m="entrainement" data-t="Un partenaire immobile, en garde ou qui attaque.">Entraînement</button>
@@ -24,7 +26,7 @@
   </nav>
   <p id="menuD"></p>
   <div class="foot"><button data-go="learn">Apprendre</button><button data-go="moves">Coups</button><button data-go="settings">Réglages</button></div>
-</div></main>
+</div><aside id="prog" aria-label="Progression"></aside></main>
 
 <section class="scr" id="scr-setup" hidden>
   <header><button data-home class="link">Retour</button><h1 id="setT"></h1></header>
@@ -36,6 +38,12 @@
   <header><button data-home class="link">Retour</button><h1>Parcours</h1></header>
   <div class="team" id="routeMe"></div>
   <div id="routeB"><ol id="routeL"></ol><div id="routeR"><p id="routeN"></p><button id="routeZ">Recommencer</button><button id="routeGo" class="main"></button></div></div>
+</section>
+
+<section class="scr" id="scr-arena" hidden>
+  <header><button data-home class="link">Retour</button><h1 id="arT"></h1></header>
+  <div class="team" id="arMe"></div>
+  <div id="arB"><div id="arX"></div><div id="arR"><p id="arN"></p><button id="arZ">Nouveau tournoi</button><button id="arGo" class="main"></button></div></div>
 </section>
 
 <section class="scr full" id="scr-learn" hidden>
@@ -60,7 +68,7 @@
 </section>
 
 <section class="scr" id="scr-over" hidden><div class="band slant">
-  <h1 id="overT"></h1><p id="overN" class="score"></p>
+  <h1 id="overT"></h1><p id="overN" class="score"></p><div id="overP" class="pCard"></div>
   <div class="tb"><table id="overS"></table></div>
   <button id="again" class="main">Revanche</button><div class="two"><button id="change">Changer</button><button data-home>Menu</button></div>
 </div></section>
@@ -81,6 +89,6 @@
   <div class="seg" id="keysP"></div><div id="keysL"></div>
   <div class="two"><button id="keysR">Remettre par défaut</button><button id="keysX" class="main">Terminé</button></div>
 </div></div>
-<script src="js/moteur/pose.js?v=e7fa171e"></script><script src="js/moteur/moves.js?v=8582d642"></script><script src="js/moteur/fighter.js?v=51133ee3"></script><script src="js/moteur/body.js?v=88ea7b63"></script><script src="js/moteur/touch.js?v=d05d72d4"></script><script src="js/moteur/ai.js?v=e6d339c5"></script>
-<script src="js/app/input.js?v=bddfa6b5"></script><script src="js/app/audio.js?v=22837249"></script><script src="js/app/render.js?v=cbe9bcab"></script><script src="js/app/skins.js?v=38295edd"></script><script src="js/app/game.js?v=3d75cb19"></script><script src="js/app/ui.js?v=d4be3d15"></script><script src="js/app/keys.js?v=c58a1494"></script><script src="js/app/pads.js?v=8f5bf06e"></script><script src="js/app/lesson.js?v=30a1c669"></script><script src="js/app/qr.js?v=63eb3a2c"></script><script src="js/app/net.js?v=0ea73035"></script><script src="js/app/main.js?v=3bce2476"></script>
+<script src="js/moteur/pose.js?v=e7fa171e"></script><script src="js/moteur/moves.js?v=8582d642"></script><script src="js/moteur/fighter.js?v=8a691fc2"></script><script src="js/moteur/body.js?v=88ea7b63"></script><script src="js/moteur/touch.js?v=d05d72d4"></script><script src="js/moteur/ai.js?v=f3397e29"></script>
+<script src="js/app/input.js?v=bddfa6b5"></script><script src="js/app/audio.js?v=ceb80bff"></script><script src="js/app/render.js?v=642de854"></script><script src="js/app/skins.js?v=38295edd"></script><script src="js/app/musique.js?v=a960b08e"></script><script src="js/app/game.js?v=88542fe5"></script><script src="js/app/progres.js?v=57471b86"></script><script src="js/app/modes.js?v=46856312"></script><script src="js/app/ui.js?v=944d68d7"></script><script src="js/app/keys.js?v=c58a1494"></script><script src="js/app/pads.js?v=8f5bf06e"></script><script src="js/app/lesson.js?v=30a1c669"></script><script src="js/app/qr.js?v=63eb3a2c"></script><script src="js/app/net.js?v=3014c7d3"></script><script src="js/app/main.js?v=a9bef945"></script>
 </body></html>

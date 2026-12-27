@@ -33,7 +33,7 @@ function aiAttack(f, e, dist, L, punish) {
 }
 function think(f) {
   const L = LEVELS[f.level], c = f.cmd, a = f.ai || (f.ai = { want: 130, wt: 0, cool: 40, hold: 0, seen: -1, def: null, g: 0, hangT: 0, str: 0 }); if (L.dummy || !f.alive) { c.x = c.y = 0; c.G = false; return; }
-  if (a.hold > 0) { a.hold--; return; } c.x = c.y = 0; c.G = a.g > 0; if (a.g > 0) a.g--; const W = G.stage.W, e = f.enemy, s = Math.sign(f.x) || 1;
+  if (a.tok > 0) a.tok--; if (a.hold > 0) { a.hold--; return; } c.x = c.y = 0; c.G = a.g > 0; if (a.g > 0) a.g--; const W = G.stage.W, e = f.enemy, s = Math.sign(f.x) || 1;
   if (f.state === 'hang') { if (++a.hangT > rnd(12, 60)) { a.hangT = 0; c.y = 1; } return; } a.hangT = 0;
   /* retour vers l'arène */
   if (!f.ground && (Math.abs(f.x) > W - 6 || f.y < 0)) { c.x = -s; if (f.state === 'air' && f.vy < -1 && f.jumps > 0 && f.y < 25) f.buf.J = 4; return; }
@@ -70,16 +70,18 @@ function think(f) {
   }
   if (f.state !== 'stand') return;
   if (a.cool > 0) a.cool -= L.agg * G.tempo; if (--a.wt <= 0) { a.wt = rnd(24, 68); const r = Math.random(); a.want = r < .5 * L.agg ? rnd(70, 105) : r < .85 ? rnd(110, 150) : rnd(160, 210); }
+  /* à plusieurs contre un : chacun son tour, les autres tournent autour à distance */
+  const turn = G.f.length < 3 || G.f.filter(o => o !== f && o.team === f.team && o.ctrl === 'ai' && o.alive && !o.out && o.ai && o.ai.tok > 0 && o.tgt === e).length < (G.horde ? G.horde.tok : 1); if (!turn) a.want = Math.max(a.want, 165 + f.slot % 3 * 22);
   /* fuir le bord */
   const edge = W - Math.abs(f.x); if (edge < 75 && -to !== -s && dist < 130 && Math.random() < .03 * L.agg) { if (Math.random() < .3) press(f, 'D', 'F'); else { c.x = -s; f.buf.J = 6; a.hold = 6; } return; }
   if (Math.abs(e.y - f.y) > 70 && e.ground && dist < 160 && Math.random() < .04) { c.x = to; f.buf.J = 6; a.hold = 5; return; } if (f.plat && e.y < f.y - 60) { c.y = -1; return; }
   /* punition des ouvertures */
   const open = e.state === 'stun' || e.state === 'land' || (e.state === 'attack' && e.t > e.move.a[1]), left = e.state === 'stun' ? e.dur - e.t : e.state === 'land' ? 6 : open ? e.move.end - e.t : 0;
-  if (open && dist < 190 && a.pun !== e.atk + e.state && left > 6) { if (dist > 125) { c.x = to; } else { a.pun = e.atk + e.state; if (Math.random() < L.punish && aiAttack(f, e, dist, L, left + 4)) { a.cool = rnd(14, 40); return; } } }
+  if (open && (turn || !G.horde) && dist < 190 && a.pun !== e.atk + e.state && left > 6) { if (dist > 125) { c.x = to; } else { a.pun = e.atk + e.state; if (Math.random() < L.punish && aiAttack(f, e, dist, L, left + 4)) { a.cool = rnd(14, 40); return; } } }
   const helpless = ['down', 'getup', 'getupF', 'roll', 'kip', 'launch'].includes(e.state) || e.inv > 8, off = Math.abs(e.x) > W || e.state === 'hang';
   if (off) { const tx = Math.sign(e.x) * (W - 105); c.x = Math.abs(tx - f.x) > 14 ? Math.sign(tx - f.x) : 0; return; }
   if (!helpless && a.cool <= 0 && Math.abs(e.y - f.y) < 40) {
-    if (dist < 185 && aiAttack(f, e, dist, L)) { a.cool = rnd(26, 92); return; }
+    if (turn && dist < 185 && aiAttack(f, e, dist, L)) { a.tok = 64; a.cool = rnd(26, 92); return; }
   }
   const want = helpless ? 115 : a.want; if (dist > want + 14) c.x = to * (dist > 220 ? 1 : .9); else if (dist < want - 22 && edge > 40) c.x = -to * .9;
   if (c.x * s > 0 && edge < 34) c.x = 0; if (dist < 120 && e.state === 'attack' && e.t < e.move.a[0] && Math.random() < .02 * L.def) { a.g = 16; }

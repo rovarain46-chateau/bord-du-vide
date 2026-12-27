@@ -37,12 +37,21 @@ Chaque ligne a son critère. « Fait » veut dire vérifié, pas seulement écri
 - Dix tenues au choix, visibles dans tous les modes et en partie Wi-Fi, sans effet sur le combat.
 - Nouveau contrôle `tests/appuis.js` : aucun corps ne flotte au sol, 180 mouvements vérifiés.
 
+## V2.4 : de quoi revenir
+
+- Survie : vagues d'ennemis de plus en plus durs, chef toutes les cinq vagues, seconde chance, record. Seul, avec un ou deux alliés, à deux sur le clavier, ou jusqu'à quatre en Wi-Fi.
+- Tournoi : huit combattants, trois tours, tableau, coupes gagnées.
+- Niveaux : chaque combat donne des points ; les tenues se débloquent jusqu'au niveau 14.
+- Trois défis par jour, avec le compte des jours de suite.
+- Musique composée en direct, différente par arène, plus tendue quand le combat chauffe ; volume réglable à part.
+- Impacts : trois timbres qui ne se répètent pas, la hauteur monte dans une série.
+- 2 contre 2 plus lisible : les IA se répartissent les cibles, attaquent chacune à leur tour et ne se superposent plus.
+
 ## Ensuite
 
 1. Essai sur de vrais téléphones : taille des boutons, fluidité, vibrations.
 2. Écoute au casque : niveau et caractère de chaque impact.
-3. Musique de combat et de menu.
+3. Mode en ligne par Internet : demande un serveur.
 4. Une quatrième arène avec un sol qui bouge.
 5. Un cinquième style.
 6. Revoir la fin du combat sous un autre angle.
-7. Défis du jour : règles différentes chaque jour.

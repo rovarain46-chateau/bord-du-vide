@@ -48,7 +48,7 @@ class Fighter {
   get rate() { return this.S.spd * (1 - .14 * this.weak); }
   get enemy() {
     let b = null, bd = 1e9;
-    for (const o of G.f) if (o.team !== this.team && o.alive && !o.out) { const d = Math.abs(o.x - this.x) + Math.abs(o.y - this.y) * .6 - (o === this.tgt ? 60 : 0); if (d < bd) { bd = d; b = o; } }
+    for (const o of G.f) if (o.team !== this.team && o.alive && !o.out) { const d = Math.abs(o.x - this.x) + Math.abs(o.y - this.y) * .6 - (o === this.tgt ? 60 : 0) + (G.f.length > 2 && this.ctrl === 'ai' && G.f.some(m => m !== this && m.team === this.team && m.alive && !m.out && m.tgt === o) ? 130 : 0); if (d < bd) { bd = d; b = o; } }
     return this.tgt = b;
   }
   /* changement d'état : l'écart de pose devient un ressort qui s'amortit, donc aucun saut visible */
@@ -530,10 +530,10 @@ function applyHit(v, f, m, z, x, y, dir, part) {
   const n = f.stale.filter(s => s === m.id).length; f.stale.push(m.id); if (f.stale.length > 5) f.stale.shift(); f.stats.hits++;
   /* 2 contre 2 : deux alliés qui touchent la même cible presque en même temps */
   const duo = v.duo && v.duo.f !== f && G.clock - v.duo.t < 30 && !m.thr; v.duo = duo ? null : { f, t: G.clock }; if (duo) { pop('Attaque à deux', v.x, v.y + 172); f.stats.duo = (f.stats.duo || 0) + 1; if (G.slow <= 0) slowmo(.45, 16, v); }
-  v.combo++; v.comboT = 50; const cnt = f.counter > 0 && !m.thr, sc = Math.pow(.88, v.combo - 1) * (1 - .11 * n) * (cnt ? 1.45 : 1) * (f.ender ? 1.2 : 1) * (duo ? 1.35 : 1), d = m.d * .88 * f.power * sc;
+  v.combo++; v.comboT = 50; const cnt = f.counter > 0 && !m.thr, sc = Math.pow(.88, v.combo - 1) * (1 - .11 * n) * (cnt ? 1.45 : 1) * (f.ender ? 1.2 : 1) * (duo ? 1.35 : 1), d = m.d * .88 * f.power * sc * (v.frag || 1) * (f.force || 1);
   if (cnt) { f.counter = 0; f.boost = 0; pop('Contre !', f.x, f.y + 172); }
   v.dmg[z] = Math.min(100, v.dmg[z] + d * (z === 'l' ? 1.25 : 1));
-  const w = v.weak, mul = (.46 + 1.42 * Math.pow(w, 1.35)) * (.55 + .45 * f.power) / v.S.wt * (cnt ? 1.12 : 1) * (duo ? 1.25 : 1); let kx = m.k[0], ky = m.k[1]; if (m.thr) kx = Math.abs(kx);
+  const w = v.weak, mul = (.46 + 1.42 * Math.pow(w, 1.35)) * (.55 + .45 * f.power) / v.S.wt * (cnt ? 1.12 : 1) * (duo ? 1.25 : 1) * (f.force ? .5 + .5 * Math.min(1, f.force) : 1); let kx = m.k[0], ky = m.k[1]; if (m.thr) kx = Math.abs(kx);
   kx = kx * mul * dir; let vy = ky * (.7 + .5 * mul);
   const p = z === 'h' ? 'h' : z === 'b' ? 'b' : (part || '').includes('R') || part === 'hpR' ? 'rl' : 'll'; v.flash[p] = 30;
   const st = f.stats, tick = k => st[k] = (st[k] || 0) + 1; if (m.thr) tick('thr'); else tick('z' + (m.b[1] === 'F' || m.b === 'RK' ? 'K' : m.b === 'HD' ? 'T' : 'P')); if (z === 'l') tick('leg'); if (m.air) tick('air'); if (cnt) tick('cnt'); if (f.ender) tick('c' + f.ender.n); if (f.S.m.RK.includes(m.id) || f.S.m.RP.includes(m.id)) tick('run');
@@ -549,9 +549,11 @@ function applyHit(v, f, m, z, x, y, dir, part) {
     v.stun = 16 + mag * 1.7; v.go('launch', 13, .55, .8);
   } else { v.anim = (z === 'h' ? 'hurt' + (m.rt || 'H') : z === 'b' ? 'hurtB' : 'hurtL') + (d < 4.6 ? 0 : d < 9 ? 1 : 2); v.dur = 15 + d * 1.05 + v.dmg.h * .04; v.go('hurt', 21, .5, .4); }
   v.kick = kick; v.sqv -= Math.min(3.2, d * .2); f.sqv -= Math.min(1.2, d * .08); G.stop = ko ? 12 : Math.min(9, 2.4 + d * .48); v.jolt = Math.min(6, 1.2 + d * .36); G.punch = Math.max(G.punch || 0, Math.min(.055, d * .0042)); if (!m.thr) G.fx.push({ hit: 1, x: x + dir * 5, y, dir, t: 0, life: 9 + d * .5, vx: 0, vy: 0, r: 9 + Math.min(20, d * 1.7), a: rnd(0, 1) }); G.shake = Math.max(G.shake, Math.min(4.5, d * .22)); G.sound(z === 'l' ? 'hitl' : 'hit', v, d); dust(v.x, v.y, 1, dir);
-  if (ko) { v.alive = false; v.lay = !m.thr; v.state = 'koair'; slowmo(.2, 86, v); G.sound('ko', v); pop('K.O.', v.x, v.y + 176, true); }
-  else if (fly && fatal(v)) { slowmo(.2, 74, v); v.doom = true; G.sound('ko', v); }
+  if (ko) { v.alive = false; v.lay = !m.thr; v.state = 'koair'; finish(v, 86); G.sound('ko', v); pop('K.O.', v.x, v.y + 176, true); }
+  else if (fly && fatal(v)) { finish(v, 74); v.doom = true; G.sound('ko', v); }
 }
+/* ralenti du coup décisif ; en survie il reste bref pour ne pas casser le rythme */
+const finish = (v, n) => { if (G.horde && v.team && !v.boss) { if (G.slow <= 0) slowmo(.5, 12, null); } else slowmo(.2, n, v); };
 /* L'adversaire peut-il encore revenir ? Sinon : ralenti */
 function fatal(v) {
   let { x, y, vx, vy } = v, j = 1; if (v.low) y -= DROP; const W = G.stage.W;
@@ -565,7 +567,7 @@ function fatal(v) {
 function separate() {
   const no = ['launch', 'down', 'getup', 'getupF', 'roll', 'kip', 'grabbed', 'throw', 'hang', 'climb', 'koair', 'ko'];
   for (let i = 0; i < G.f.length; i++) for (let j = i + 1; j < G.f.length; j++) {
-    const a = G.f[i], b = G.f[j]; if (!a.alive || !b.alive || a.out || b.out || no.includes(a.state) || no.includes(b.state) || a.team === b.team || Math.abs(a.y - b.y) > 90) continue;
+    const a = G.f[i], b = G.f[j]; if (!a.alive || !b.alive || a.out || b.out || no.includes(a.state) || no.includes(b.state) || Math.abs(a.y - b.y) > 90) continue; if (a.team === b.team) { const d = b.x - a.x; if (['stand', 'guard', 'hurt'].includes(a.state) && ['stand', 'guard', 'hurt'].includes(b.state) && Math.abs(d) < 74) { const p = (74 - Math.abs(d)) * .07 * (d < 0 ? -1 : 1); if (a.ctrl === 'ai') shove(a, -p); if (b.ctrl === 'ai') shove(b, p); } continue; }
     const d = b.x - a.x, min = (a.state === 'attack' && a.move.grab) || (b.state === 'attack' && b.move.grab) ? 48 : 58; if (Math.abs(d) < min) { const p = (min - Math.abs(d)) * .16 * (d < 0 ? -1 : 1); shove(a, -p); shove(b, p); }
   }
 }
