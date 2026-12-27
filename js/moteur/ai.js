@@ -32,7 +32,7 @@ function aiAttack(f, e, dist, L, punish) {
   if (!list.length) return false; list.sort((a, b) => b[0] - a[0]); const p = list[Math.floor(Math.random() * Math.min(list.length, punish ? 2 : 4))]; press(f, p[1], p[2]); return true;
 }
 function think(f) {
-  const L = LEVELS[f.level], c = f.cmd, a = f.ai || (f.ai = { want: 130, wt: 0, cool: 40, hold: 0, seen: -1, def: null, g: 0, hangT: 0, str: 0 }); if (L.dummy || !f.alive) { c.x = c.y = 0; c.G = false; return; }
+  const L = f.tac || LEVELS[f.level], c = f.cmd, a = f.ai || (f.ai = { want: 130, wt: 0, cool: 40, hold: 0, seen: -1, def: null, g: 0, hangT: 0, str: 0 }); if (L.dummy || !f.alive) { c.x = c.y = 0; c.G = false; return; }
   if (a.tok > 0) a.tok--; if (a.hold > 0) { a.hold--; return; } c.x = c.y = 0; c.G = a.g > 0; if (a.g > 0) a.g--; const W = G.stage.W, e = f.enemy, s = Math.sign(f.x) || 1;
   if (f.state === 'hang') { if (++a.hangT > rnd(12, 60)) { a.hangT = 0; c.y = 1; } return; } a.hangT = 0;
   /* retour vers l'arène */

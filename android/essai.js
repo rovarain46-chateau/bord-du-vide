@@ -28,6 +28,9 @@ const bouton = t => `[...document.querySelectorAll('button')].find(e=>e.offsetPa
   sh('input keyevent 3'); await wait(2000); start(); await wait(2000); ok('pause quand on quitte l’appli', await ev('return Game.paused') === true);
   await toucher(`document.querySelector('#quit')`); await wait(900); sh('input keyevent 4'); await wait(900); ok('retour à l’accueil', await ev('return Game.screen') === 'home');
   await ev(`localStorage.setItem('essai','oui')`); sh('input keyevent 4'); await wait(2000); ok('retour quitte', !/borduvide/.test(sh('dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" || true')));
+  /* partage : l'image part vers la feuille d'Android */
+  start(); await wait(3000); await brancher(); await ev(`UI.show('home');Share.open({t:'Essai',s:'partage',who:{name:'Essai',style:'boxe',color:'#15181c',skin:1},lines:[]})`); await wait(4000); shot('13-partage'); ok('image à partager', await ev(`return Share.blob&&Share.blob.size>20000&&Share.can()`) === true); await ev('Share.go()'); await wait(3500); shot('14-feuille');
+  ok('feuille de partage', logs().some(l => /partage ouvert/.test(l)) && /ChooserActivity|ResolverActivity|intentresolver/i.test(sh('dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity" || true')), logs().slice(-1)); sh('input keyevent 4'); await wait(900); await ev('Share.close()');
   /* 3. avec connexion */
   net(true); await wait(9000); stop(); sh('logcat -c'); start(); await wait(9000); await brancher(); ok('réglages gardés', await ev(`return localStorage.getItem('essai')`) === 'oui'); ok('contrôle de version', logs().some(l => /déjà à jour|nouvelle version prête|plus récente/.test(l)), logs());
   /* partie entre téléphones : l'application héberge, un autre appareil rejoint */

@@ -9,7 +9,7 @@ const Snd = { ctx: null, on: true, out: null, noise: null,
   play(k, d = 6) {
     if (!this.ctx || !this.on || this.ctx.state !== 'running') return; const v = clamp(d / 14, .3, 1.1), r = rnd(.92, 1.08);
     if (k === 'hit' || k === 'hitl') { /* trois timbres selon la force, jamais deux fois le même ; une série de coups monte en hauteur */
-      const now = this.ctx.currentTime, low = k === 'hitl'; this.run = now - (this.hitAt || 0) < .75 ? Math.min(7, this.run + 1) : 0; this.hitAt = now; let m; do m = Math.floor(Math.random() * 3); while (m === this.lastM); this.lastM = m; const p = r * (1 + this.run * .035) * (low ? .72 : 1);
+      const now = this.ctx.currentTime, low = k === 'hitl'; this.run = now - (this.hitAt || 0) < .75 ? Math.min(7, (this.run || 0) + 1) : 0; this.hitAt = now; let m; do m = Math.floor(Math.random() * 3); while (m === this.lastM); this.lastM = m; const p = r * (1 + this.run * .035) * (low ? .72 : 1);
       if (m === 0) { this.n(.06 + v * .05, 1300 * p, .7, .5 * v); this.o(.13 + v * .08, 170 * p, 48, .75 * v); } else if (m === 1) { this.n(.035, 2600 * p, .9, .42 * v); this.n(.1 + v * .05, 420 * p, .8, .5 * v, 'lowpass'); this.o(.15 + v * .06, 145 * p, 42, .7 * v, 'triangle'); } else { this.n(.05, 900 * p, 1.6, .55 * v); this.o(.11 + v * .1, 205 * p, 56, .7 * v); this.n(.02, 5200, .7, .16 * v); }
       if (v > .75) { this.o(.3, 78, 32, .5 * v); this.n(.2, 650, .5, .2 * v, 'lowpass', 110); } if (this.run > 1) this.o(.12, 392 * Math.pow(2, [0, 0, 2, 3, 7, 8, 12, 14][this.run] / 12), 392 * Math.pow(2, [0, 0, 2, 3, 7, 8, 12, 14][this.run] / 12), .07, 'triangle');
     }

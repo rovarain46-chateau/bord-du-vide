@@ -124,7 +124,7 @@ class Fighter {
       if (this.sw === null) { this.sw = th; this.swv = 0; } this.swv = lerp(this.swv, clamp((th - this.sw) / Math.max(dt, .2), -4, 4), 1 - Math.pow(.78, dt)); this.sw = th;
       A[PITCH] = clamp((th - 10.5) * .95, -18, 62) * q; const k = Math.exp(-this.t / 34) * q; A[RL] += this.swv * 7 * q + Math.sin(this.t * .19) * 9 * k; A[RL + 2] += this.swv * 11 * q; A[LL] += this.swv * 9 * q - Math.sin(this.t * .19 + .5) * 9 * k; A[LL + 2] += this.swv * 13 * q;
       if (s === 'hang' && this.hold.main === 'haL') for (let i = 0; i < 4; i++) { const v = A[RA + i]; A[RA + i] = A[LA + i]; A[LA + i] = v; }
-    } else if (R[s]) evalKeys(R[s], this.t, A);
+    } else if (R[s]) evalKeys(R[s], loopT(s, this.t), A);
     else {
       this.loco(this.P, dt); let d = 0;
       const P = this.P, to = (l, q) => { for (const [i, v] of l) P.v[i] = lerp(P.v[i], v, q); };
@@ -429,10 +429,10 @@ const ST = {
     for (const [n, t0, x0, x1] of [[o, 1, 9, 27], [m, 6, 3, 20]]) { const q = clamp((f.t - t0) / 7, 0, 1); H[n].x = f.side * (w0 - lerp(x0, x1, smooth(q))); H[n].y = 3 + 2 * smooth(q) + Math.sin(q * Math.PI) * 6; } /* les mains avancent l'une après l'autre sur la bordure */
     if (f.t >= P[P.length - 1][0]) { f.vx = f.vy = 0; f.y = 0; f.ground = true; f.plat = null; f.jumps = 1; f.adodge = 1; f.regrab = 3; free(f); }
   },
-  win(f, dt) { f.vx *= Math.pow(.85, dt); }, win2(f, dt) { f.vx *= Math.pow(.85, dt); }
+  win(f, dt) { f.vx *= Math.pow(.85, dt); }, salut(f, dt, c) { f.vx *= Math.pow(.85, dt); if (f.t >= 39 || c.G || c.x || f.buf.P > 0 || f.buf.K > 0 || f.buf.T > 0 || f.buf.D > 0 || f.buf.J > 0) free(f); }
 };
-ST.getupF = ST.getup;
-function walk(f, v, dt) { f.vx = lerp(f.vx, v, 1 - Math.pow(v ? .84 : .76, dt)); if (Math.abs(f.vx) < .05) f.vx = 0; edge(f); }
+ST.getupF = ST.getup; ST.win2 = ST.win3 = ST.win4 = ST.win; ST.salut2 = ST.salut3 = ST.salut4 = ST.salut;
+function walk(f, v, dt) { f.vx = lerp(f.vx, v, 1 - Math.pow(v ? .84 : lerp(.76, .885, clamp((Math.abs(f.vx) - 2.6) / 2, 0, 1)), dt)); if (Math.abs(f.vx) < .05) f.vx = 0; edge(f); }
 function edge(f) { const p = f.plat, l = p ? p.x - p.w : -G.stage.W, r = p ? p.x + p.w : G.stage.W, nx = f.x + f.vx; if (nx < l + 6 && f.vx < 0 && f.x >= l) f.vx = 0; if (nx > r - 6 && f.vx > 0 && f.x <= r) f.vx = 0; }
 /* rattrapage : la main part vers la bordure juste avant que le corps ne passe trop bas */
 function ledge(f) {

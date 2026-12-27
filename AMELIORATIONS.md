@@ -47,6 +47,17 @@ Chaque ligne a son critère. « Fait » veut dire vérifié, pas seulement écri
 - Impacts : trois timbres qui ne se répètent pas, la hauteur monte dans une série.
 - 2 contre 2 plus lisible : les IA se répartissent les cibles, attaquent chacune à leur tour et ne se superposent plus.
 
+## V2.5 : le tournoi en direct
+
+- Tournoi à 8, 16 ou 32. Chaque combat entre IA peut être regardé, accéléré ou passé.
+- Mode Live pour TikTok : les viewers entrent en écrivant JOUER, choisissent un camp avec 1 ou 2, donnent une consigne à leur combattant. Lecture du chat par TikFinity sur l'ordinateur, ou régie à la main.
+- Règles des cadeaux : entrée gratuite, effet connu d'avance, jamais de hasard ni de lot, effets plafonnés par combat.
+- Objectif commun à trois paliers, jauges des deux camps, remerciement nommé, moment décisif, champion qui garde sa couronne.
+- Répétition avec faux viewers, toujours signalée à l'écran. Fenêtre verticale pour TikTok LIVE Studio.
+- Partage : image verticale, clip du K.O. avec le son, texte prêt à copier, aperçu du lien dans les messages.
+- Mouvements : esquives et étourdissement sans temps mort, quatre célébrations et quatre saluts, un par style.
+- Son : un coup reçu juste après l'activation du son pouvait arrêter le combat. Corrigé.
+
 ## Ensuite
 
 1. Essai sur de vrais téléphones : taille des boutons, fluidité, vibrations.

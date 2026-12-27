@@ -95,6 +95,17 @@ public class Jeu extends Activity {
     @JavascriptInterface public void envoyer(String t) { reseau.envoyer(1, t.getBytes(StandardCharsets.UTF_8)); }
     @JavascriptInterface public void envoyerB(String b) { reseau.envoyer(2, android.util.Base64.decode(b, android.util.Base64.DEFAULT)); }
     @JavascriptInterface public void fermer() { reseau.fermer(); }
+    @JavascriptInterface public void partager(String nom, String type, String b, String texte) { proposer(nom, type, android.util.Base64.decode(b, android.util.Base64.DEFAULT), texte); }
+  }
+
+  /** Ouvre la feuille de partage d'Android avec l'image ou le clip. */
+  private void proposer(String nom, String type, byte[] b, String texte) {
+    if (!nom.matches("bord-du-vide\\.(jpg|mp4|webm)")) return;
+    try { ecrire(new File(new File(getCacheDir(), "partage"), nom), b); } catch (IOException e) { Log.w(TAG, "partage impossible", e); return; }
+    Uri u = Uri.parse("content://" + Partage.AUTORITE + "/" + nom);
+    Intent i = new Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, u).putExtra(Intent.EXTRA_TEXT, texte).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    i.setClipData(android.content.ClipData.newRawUri("", u));
+    runOnUiThread(() -> { try { startActivity(Intent.createChooser(i, "Partager")); Log.i(TAG, "partage ouvert, " + b.length + " octets"); } catch (Exception e) { Log.w(TAG, "partage impossible", e); } });
   }
 
   /** Les messages arrivés entre deux images partent ensemble vers la page. */
@@ -125,7 +136,7 @@ public class Jeu extends Activity {
     return new WebResourceResponse(type, type.startsWith("text/") || type.contains("javascript") || type.contains("json") ? "utf-8" : null, code, mot, h, in);
   }
   static String type(String p) {
-    return p.endsWith(".html") ? "text/html" : p.endsWith(".js") ? "application/javascript" : p.endsWith(".css") ? "text/css" : p.endsWith(".png") ? "image/png" : p.endsWith(".webmanifest") ? "application/manifest+json" : "text/plain";
+    return p.endsWith(".html") ? "text/html" : p.endsWith(".js") ? "application/javascript" : p.endsWith(".css") ? "text/css" : p.endsWith(".png") ? "image/png" : p.endsWith(".jpg") ? "image/jpeg" : p.endsWith(".webmanifest") ? "application/manifest+json" : "text/plain";
   }
 
   /** La version téléchargée si elle existe, sinon celle de l'APK. */

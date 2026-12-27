@@ -1,6 +1,6 @@
 'use strict';
 /* Survie par vagues et tournois : règles et état, sans interface */
-const FIGHTERS = ['Kaito', 'Moro', 'Zéphyr', 'Brume', 'Tigre', 'Rafale', 'Onyx', 'Sable', 'Comète', 'Racine', 'Foudre', 'Cendre', 'Marée', 'Corbeau', 'Silex', 'Vigie'];
+const FIGHTERS = ['Kaito', 'Moro', 'Zéphyr', 'Brume', 'Tigre', 'Rafale', 'Onyx', 'Sable', 'Comète', 'Racine', 'Foudre', 'Cendre', 'Marée', 'Corbeau', 'Silex', 'Vigie', 'Ronin', 'Mistral', 'Granit', 'Lynx', 'Orage', 'Saule', 'Cobalt', 'Vesper', 'Falco', 'Braise', 'Nacre', 'Titan', 'Écho', 'Safran', 'Givre', 'Atlas'];
 const pickOf = a => a[Math.floor(Math.random() * a.length)], mixOf = a => a.map(v => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map(v => v[1]);
 const Survie = {
   wave: 0, left: 0, kos: 0, wait: 0, rest: 0, col: 1, best: LS.get('bdv-survie', { w: 0, k: 0 }),
@@ -37,15 +37,38 @@ const Survie = {
   /* vague atteinte ; vrai si c'est un record */
   close() { const b = this.best, rec = this.wave > b.w || (this.wave === b.w && this.kos > b.k); if (rec) { this.best = { w: this.wave, k: this.kos }; LS.set('bdv-survie', this.best); } return rec; }
 };
-const ROUNDS = ['Quart de finale', 'Demi-finale', 'Finale'];
+const ROUND = { 2: 'Finale', 4: 'Demi-finale', 8: 'Quart de finale', 16: 'Huitième de finale', 32: 'Seizième de finale' }, CUPS = { tournoi: 'bdv-tournoi', live: 'bdv-live' };
+/* Tournoi de 8, 16 ou 32. w[r] : les places encore en jeu au tour r · m : match en cours dans ce tour.
+   Les matchs se jouent dans l'ordre du tableau : le joueur se bat, regarde les autres combats ou les passe. */
 const Coupe = {
-  s: LS.get('bdv-tournoi', null), won: LS.get('bdv-coupes', 0),
-  get live() { return this.s && Array.isArray(this.s.list) && this.s.list.length === 8 && this.s.r < 3 && !this.s.lost; },
-  fresh(lvl = 1) { const nm = mixOf(FIGHTERS), st = mixOf([...Object.keys(STYLES), ...Object.keys(STYLES)]), co = mixOf([1, 2, 3, 4, 5, 6, 7, 8]); this.s = { r: 0, lvl, lost: false, list: Array.from({ length: 8 }, (_, i) => i ? { n: nm[i], style: st[i], color: co[i % 8], skin: Math.floor(Math.random() * SKINS.length), f: Math.random() } : { n: 'Toi' }), w: [[0, 1, 2, 3, 4, 5, 6, 7]] }; this.save(); },
-  save() { LS.set('bdv-tournoi', this.s); },
-  foe() { return this.s.list[this.s.w[this.s.r][1]]; },
-  level() { return clamp(this.s.lvl + this.s.r - 1, 0, 2); },
-  stage() { return ['toits', 'bambous', 'falaise'][this.s.r]; },
-  /* les autres matchs du tour se jouent en coulisses */
-  end(won) { const s = this.s, l = s.w[s.r]; if (!won) { s.lost = true; this.save(); return false; } const n = []; for (let i = 0; i < l.length; i += 2) n.push(i === 0 ? 0 : Math.random() * (s.list[l[i]].f + s.list[l[i + 1]].f) < s.list[l[i]].f ? l[i] : l[i + 1]); s.w.push(n); s.r++; if (s.r === 3) { this.won++; LS.set('bdv-coupes', this.won); } this.save(); return s.r === 3; }
+  k: '', s: null, won: LS.get('bdv-coupes', 0),
+  use(k) { if (this.k === k) return; this.k = k; const s = LS.get(CUPS[k], null); this.s = s && s.v === 2 && [8, 16, 32].includes(s.size) && Array.isArray(s.list) && s.list.length === s.size && s.list.every(q => q && STYLES[q.style] && COLORS[q.color]) && s.w && s.w[s.r] ? s : null; },
+  save() { LS.set(CUPS[this.k], this.s); },
+  /* people : inscrits du live ; les places libres vont à l'IA */
+  fresh(o = {}) {
+    const old = this.s || {}, size = o.size || old.size || 8, view = o.view || old.view || 'all', nm = mixOf(FIGHTERS), ks = Object.keys(STYLES), st = mixOf(Array.from({ length: size }, (_, i) => ks[i % 4])), L = (o.people || []).slice(0, size);
+    if (this.k === 'tournoi') L.unshift({ n: 'Toi', me: 1 }); while (L.length < size) { const i = L.length; L.push({ n: nm[i], bot: 1 }); }
+    const list = L.map((q, i) => ({ style: st[i], color: Math.floor(Math.random() * 9), skin: pickOf([0, 1, 2, 3, 4, 5, 6, 8, 9].filter(k => SKINS[k])), f: .3 + Math.random() * .7, ...q })), ids = list.map((_, i) => i);
+    this.s = { v: 2, size, view, lvl: o.lvl ?? old.lvl ?? 1, quick: o.quick ?? 0, r: 0, m: 0, n: 0, lost: false, list, w: [view === 'mine' ? ids : mixOf(ids)] }; this.save();
+  },
+  get done() { return this.s.w[this.s.r].length === 1; },
+  get rest() { return this.s.size - 1 - this.s.n; },
+  pair() { const s = this.s, l = s.w[s.r]; return this.done ? s.w[s.r - 1].slice().sort(a => a === l[0] ? -1 : 1) : [l[2 * s.m], l[2 * s.m + 1]]; },
+  who(i) { const q = this.s.list[i], c = Game.cfg.slots[0]; return q.me ? { ...q, style: c.style, color: c.color, skin: c.skin } : q; },
+  get mine() { return !!this.s && !this.done && this.pair().some(i => this.s.list[i].me); },
+  title(n = this.s.w[this.s.r].length) { return ROUND[n] || 'Vainqueur'; },
+  won1(t) { return t.replace(' de finale', '') + (/^(Finale|Demi)/.test(t) ? ' gagnée' : ' gagné'); },
+  /* le niveau monte sur les trois derniers tours */
+  level() { const s = this.s, l = s.w[s.r].length; return clamp(s.lvl - 1 + Math.max(0, [8, 4, 2].indexOf(l)), 0, 2); },
+  stage() { const s = this.s; if (!s) return 'falaise'; const l = s.w[s.r].length; return l <= 2 ? 'falaise' : l === 4 ? 'bambous' : ['toits', 'falaise', 'bambous'][s.n % 3]; },
+  /* places du match : le joueur est toujours à gauche */
+  slots() {
+    const p = this.pair(); if (this.s.list[p[1]].me) p.reverse(); this.side = p; const a = this.who(p[0]), b = this.who(p[1]), bot = this.mine ? this.level() : 2, S = (q, o) => ({ ctrl: q.me ? 'p1' : 'ai', style: q.style, color: q.color, skin: q.skin, name: q.n, level: q.me ? 0 : o });
+    const x = S(a, bot), y = S(b, bot); if (x.color === y.color) y.color = x.color === 9 ? 8 : 9; return [x, y];
+  },
+  set(i) { const s = this.s, l = s.w[s.r], p = this.pair(), out = p.find(k => k !== i), n = s.w[s.r + 1] || (s.w[s.r + 1] = []); if (s.list[out].me) s.lost = true; s.last = [i, out]; n[s.m] = i; s.n++; if (++s.m * 2 >= l.length) { s.r++; s.m = 0; } if (this.done && s.list[i].me) { this.won++; LS.set('bdv-coupes', this.won); } this.save(); },
+  /* match non regardé : tiré selon la force de chacun */
+  sim() { const [a, b] = this.pair(), L = this.s.list; this.set(Math.random() * (L[a].f + L[b].f) < L[a].f ? a : b); },
+  skip() { while (!this.done && !this.mine) this.sim(); },
+  champ() { return this.who(this.s.w[this.s.r][0]); }
 };

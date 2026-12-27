@@ -144,11 +144,13 @@ const REACT = {
   getupF: [[0, 'p86 l0 a0 n-10 RL-4/-10 LL8/-30 RA100/150 LA84/138'], [9, 'p60 l0 a-6 n-24 RL4/-26 LL40/-40 RA70/56 LA56/62'], [18, 'p0 l58 a10 n-20 h34 RA20/2 LA34/12 RF-30 LF16'], [25, 'l34 a10 n-6 h48 LA54/110 RA40/100 RF-24 LF20'], [32, 'S']],
   kip: [[0, 'p-86 l0 a6 n14 RL30/0 LL40/10 RA150/170 LA150/170'], [8, 'p-124 l0 a20 n24 RL116/96 LL124/104 RA168/178 LA168/178 u0', 'o'], [14, 'p-46 l-14 a-16 n-10 RL34/-34 LL44/-30 RA120/150 LA120/150 u16', 'l'], [19, 'p0 l22 a10 h42 u0 RA40/70 LA50/80 RF-16 LF18'], [28, 'S']],
   unroll: [[0, 'h36 l34 a16'], [7, 'S']],
-  stun: [[5, 'l-22 a-12 n-14 x-10 h60 RA110,50/160 LA70,60/120'], [16, 'l6 h56 x-4 RA10,20/30 LA16,20/40 n14'], [30, 'l12 h54 n20'], [40, 'S']],
-  slip: [[4, 'l34 a10 n8 x8 h48 t28 RA54,2/168 LA62,2/160', 'o'], [12, 'l30 h48'], [21, 'S']],
-  back: [[4, 'l-26 a-14 n-6 x-14 h60 RA50,4/164 LA66,4/150', 'o'], [12, 'l-22 x-12'], [21, 'S']],
-  sway: [[4, 'l30 a22 n-12 x-22 h52 RA44,6/150 LA52,4/140', 'o'], [13, 'l26 x-19'], [22, 'S']],
-  duck: [[4, 'l40 a16 n-10 x0 h32 RA64,2/172 LA70,2/166 t0', 'o'], [13, 'l38 h33'], [22, 'S']],
+  /* sonné : le corps tangue d'avant en arrière, la tête suit en retard, les bras pendent */
+  stun: [[5, 'l-22 a-12 n-14 x-10 h60 RA110,50/160 LA70,60/120'], [16, 'l8 h55 x-3 RA8,20/26 LA18,20/42 n18 t8'], [28, 'l-7 a-4 h57 x-9 n-14 t-12 RA-12,20/6 LA6,20/24'], [41, 'l18 a8 h51 x5 n24 t10 RA24,16/40 LA34,16/56'], [54, 'l-2 h56 x-5 n-8 t-6 RA0,18/18 LA12,18/32'], [68, 'l10 h54 x0 n10']],
+  /* esquives : la tête décrit un arc continu, elle ne reste jamais posée au même endroit */
+  slip: [[4, 'l34 a10 n8 x6 h48 t28 RA54,2/168 LA62,2/160', 'o'], [9, 'l39 a13 x13 h45 t12 n2'], [14, 'l27 a10 x15 h50 t-12 n-4'], [21, 'S']],
+  back: [[4, 'l-24 a-13 n-6 x-12 h60 RA50,4/164 LA66,4/150', 'o'], [9, 'l-31 a-17 x-18 h57 n2 t-32'], [14, 'l-15 a-8 x-13 h59 n4'], [21, 'S']],
+  sway: [[4, 'l28 a21 n-12 x-20 h52 RA44,6/150 LA52,4/140', 'o'], [9, 'l33 a25 x-25 h50'], [14, 'l22 a15 x-15 h54 n-6'], [22, 'S']],
+  duck: [[4, 'l38 a15 n-10 x-2 h33 RA64,2/172 LA70,2/166 t8', 'o'], [9, 'l43 a18 x5 h30 t-4 n-14'], [14, 'l33 a13 x9 h37 t-14 n-8'], [22, 'S']],
   weave: [[5, 'l56 a20 n-14 x8 h47 t34 RA62,2/172 LA68,2/166 LF34 RF-20', 'o'], [10, 'l54 h46 t0 RF26 LF-12'], [15, 'l40 h50 t-30 LF28 RF-20'], [23, 'S']],
   airdodge: [[4, 'l30 a20 RL96/-30 LL90/-40 RA70,6/160 LA76,6/150', 'o'], [16, '='], [24, 'S']],
   block: [[2, 'x-7 l2'], [12, 'x0']],
@@ -156,9 +158,19 @@ const REACT = {
   hang: [[6, 'l8 a4 n-16 RA150/170 LA6,40/34 RL34/-6 LL10/-30'], [13, 'l6 a2 n-14 RA176/182 LA44,26/84 RL22/-28 LL-2/-30'], [21, 'l4 a0 n-10 RA176/182 LA170/178 RL16/-10 LL2/-18']],
   climb: [[0, 'l4 a0 n-10 RA176/182 LA170/178 RL16/-10 LL2/-18'], [9, 'l12 a6 n-12 RA110/150 LA110/150 RL34/-34 LL14/-24'], [16, 'l40 a14 n-18 RA60/70 LA60/70 RL66/-30 LL50/-34'], [23, 'l44 a14 n-10 RA40/84 LA46/90 RL56/-46 LL50/-44'], [33, 'S']],
   grabbed: [[4, 'l-6 RA80,20/110 LA70,20/100 RL20/-10 LL10/-20 n-10'], [40, 'l-16 a-10 RA100,40/130 LA60,40/80 RL50/-20 LL20/-40']],
-  win: [[14, 'l0 a-4 t0 n-8 h68 LF12 RF-12 RA168,16/176 LA40/130'], [30, 'l-6 RA172,14/180'], [60, '=']],
-  win2: [[16, 'l-2 a-6 t0 n-4 h70 LF10 RF-10 RA30,40/-60,30 LA30,40/-60,30'], [60, '=']]
+  /* victoires, une par style ; la fin tourne en boucle (LOOP), le corps ne se fige jamais */
+  win: [[7, 'l22 a10 h54 RA10/110 LA40/140 t-20'], [15, 'l-6 a-8 t18 n-14 h70 LF14 RF-14 RA170,14/178 LA40/130'], [25, 'l3 a2 t4 n-4 h62 RA128,18/196 LA48/138'], [33, 'l-8 a-9 t20 n-16 h70 RA172,14/180 LA36/126'], [43, 'l2 t6 n-6 h63 RA134,18/194 LA46/136'], [51, 'l-6 a-8 t18 n-14 h70 RA170,14/178 LA40/130'], [72, 'l-2 a-5 t10 n-10 h68 RA164,18/174 LA36/122'], [90, 'l-6 a-8 t18 n-14 h70 RA170,14/178 LA40/130']],
+  win2: [[10, 'l32 a18 n10 h48 LF18 RF-18 RA20,30/70,10 LA20,30/70,10'], [20, 'l-10 a-14 n-20 h68 RA76,62/164,20 LA76,62/164,20'], [38, 'l7 a4 n0 h58 RA58,56/128,30 LA58,56/128,30'], [56, 'l-10 a-14 n-20 h68 RA76,62/164,20 LA76,62/164,20']],
+  win3: [[12, 'l0 a0 t0 n0 h71 LF7 RF-7 RA6,8/12,4 LA6,8/12,4'], [26, 'l38 a8 n16 h70 x-6 RA10,6/12,4 LA10,6/12,4'], [36, 'l40 a8 n18'], [52, 'l-1 a-2 n-4 h71 x0 RA4,10/14,6 LA4,10/14,6'], [74, 'l1 a2 n0 h69.5 RA8,12/20,8 LA8,12/20,8'], [96, 'l-1 a-2 n-4 h71 RA4,10/14,6 LA4,10/14,6']],
+  win4: [[8, 'l16 h52 x-6 LF20 RF-20 RA60/120 LA60/120'], [16, 'l-4 a-6 t26 n-8 h62 x-9 RA138,20/178,6 LA118,20/166,6'], [24, 'l6 a4 t0 n4 h55 x0 RA120,34/150,30 LA120,34/150,30'], [32, 'l-4 a-6 t-26 n-8 h62 x9 RA118,20/166,6 LA138,20/178,6'], [40, 'l6 a4 t0 n4 h55 x0 RA120,34/150,30 LA120,34/150,30'], [48, 'l-4 a-6 t26 n-8 h62 x-9 RA138,20/178,6 LA118,20/166,6']],
+  /* salut avant le premier coup */
+  salut: [[8, 'l20 a10 h57 x4 t0 RA62/116 LA62/112'], [13, 'l14 h60 x8 RA78/92 LA78/90', 'i'], [18, 'l16 h59 x4 RA60/112 LA62/108'], [23, 'l14 h60 x8 RA78/92 LA78/90', 'i'], [38, 'S']],
+  salut2: [[9, 'l30 a16 n8 h50 LF20 RF-20 RA20,30/60,10 LA20,30/60,10'], [19, 'l-8 a-11 n-16 h67 RA70,60/150,24 LA70,60/150,24'], [26, '='], [40, 'S']],
+  salut3: [[8, 'l0 a0 t0 n0 h70 LF8 RF-8 RA8,6/12,4 LA8,6/12,4'], [18, 'l34 a8 n14 h69 x-5 RA12,6/14,4 LA12,6/14,4'], [24, '='], [40, 'S']],
+  salut4: [[10, 'l26 a10 h48 t20 x6 RA50,20/110 LA10,30/40'], [20, 'l-4 a-4 h62 t-20 x-6 RA20,30/60 LA130,20/170 LF20 RF-20'], [27, 'l0 h60'], [40, 'S']]
 };
+/* états qui bouclent : [début, fin], la pose de début et celle de fin sont les mêmes */
+const LOOP = { win: [15, 90], win2: [20, 56], win3: [52, 96], win4: [16, 48] }, loopT = (s, t) => { const l = LOOP[s]; return l && t > l[1] ? l[0] + (t - l[0]) % (l[1] - l[0]) : t; };
 for (const id in STYLES) {
   const s = STYLES[id]; s.id = id; s.pose = parsePose(s.stance); s.keys = {}; s.react = {}; s.guard = parsePose(s.guardPose, s.pose, s.pose);
   s.crouch = parsePose('h36 l30 a12', s.pose, s.pose); s.crouchG = parsePose('h34 l26 a14 RA64,2/172 LA70,2/166', s.pose, s.pose);
@@ -167,6 +179,7 @@ for (const id in STYLES) {
   for (const m in REACT) if (m.startsWith('hurt')) for (let q = 0; q < 3; q++) s.react[m + q] = buildKeys(REACT[m], s.pose, [.62, 1, 1.34][q]); else s.react[m] = buildKeys(REACT[m], s.pose);
 }
 for (const m in MOVES) MOVES[m].id = m;
+Object.assign(STYLES.boxe, { win: 'win', salut: 'salut' }); Object.assign(STYLES.lutte, { win: 'win2', salut: 'salut2' }); Object.assign(STYLES.tkd, { win: 'win3', salut: 'salut3' }); Object.assign(STYLES.capo, { win: 'win4', salut: 'salut4' });
 /* façon dont le corps encaisse, selon la trajectoire du coup */
 for (const [k, l] of [['T', 'hook backfist backfistlead lariat elbow highkick spinhook armada meialua tornado'], ['U', 'uppercut macaco flyingknee'], ['D', 'overhand hammerfist axekick batido airaxe slam headbutt']]) for (const m of l.split(' ')) MOVES[m].rt = k;
 for (const m in THROWS) THROWS[m].id = m;
