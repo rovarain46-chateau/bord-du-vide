@@ -16,19 +16,19 @@ const server = http.createServer((q, r) => {
 /* ───── salon : le premier arrivé est l'hôte ───── */
 const peers = []; let next = 1; const MAX = 4, frame = (d, op) => { const n = d.length, h = n < 126 ? Buffer.from([128 | op, n]) : Buffer.from([128 | op, 126, n >> 8, n & 255]); return Buffer.concat([h, d]); };
 const text = (p, o) => { if (!p.s.destroyed) p.s.write(frame(Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)), 1)); };
-const tell = () => { const l = peers.map(p => ({ id: p.id, style: p.style, color: p.color })); for (const p of peers) text(p, { t: 'salon', id: p.id, host: peers[0].id, peers: l }); };
+const tell = () => { const l = peers.map(p => ({ id: p.id, style: p.style, color: p.color, skin: p.skin })); for (const p of peers) text(p, { t: 'salon', id: p.id, host: peers[0].id, peers: l }); };
 const drop = p => { const i = peers.indexOf(p); if (i >= 0) { peers.splice(i, 1); tell(); } p.s.destroy(); };
 function message(p, op, d) {
   p.seen = Date.now(); if (op === 8) return drop(p); if (op === 9) return void p.s.write(frame(d, 10)); const host = peers[0] === p;
   if (op === 2) { if (host) for (const q of peers) if (q !== p && !q.s.destroyed && q.s.writableLength < 40000) q.s.write(frame(d, 2)); return; }
   if (op !== 1) return; let m; try { m = JSON.parse(d); } catch (e) { return; } if (!m || typeof m !== 'object') return;
-  if (m.t === 'me') { if (/^(boxe|tkd|lutte|capo)$/.test(m.style)) p.style = m.style; let c = Number.isInteger(m.color) && m.color >= 0 && m.color < 10 ? m.color : 0; while (peers.some(q => q !== p && q.color === c)) c = (c + 1) % 10; p.color = c; return tell(); }
+  if (m.t === 'me') { if (/^(boxe|tkd|lutte|capo)$/.test(m.style)) p.style = m.style; p.skin = Number.isInteger(m.skin) && m.skin >= 0 && m.skin < 32 ? m.skin : 0; let c = Number.isInteger(m.color) && m.color >= 0 && m.color < 10 ? m.color : 0; while (peers.some(q => q !== p && q.color === c)) c = (c + 1) % 10; p.color = c; return tell(); }
   if (host) { const s = JSON.stringify(m); for (const q of peers) if (q !== p) text(q, s); } else if (m.t === 'i') text(peers[0], { t: 'i', from: p.id, x: +m.x || 0, y: +m.y || 0, G: !!m.G, e: String(m.e || '').slice(0, 6) });
 }
 server.on('upgrade', (q, s) => {
   const o = q.headers.origin, key = q.headers['sec-websocket-key']; s.on('error', () => { }); if (q.url !== '/salon' || !key || !o || o !== 'http://' + q.headers.host || peers.length >= MAX) return s.end('HTTP/1.1 403 Forbidden\r\n\r\n');
   s.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64') + '\r\n\r\n'); s.setNoDelay(true);
-  let c = 0; while (peers.some(x => x.color === c)) c++; const p = { id: next++, s, style: 'boxe', color: c, seen: Date.now() }; peers.push(p); tell(); let buf = Buffer.alloc(0);
+  let c = 0; while (peers.some(x => x.color === c)) c++; const p = { id: next++, s, style: 'boxe', color: c, skin: 0, seen: Date.now() }; peers.push(p); tell(); let buf = Buffer.alloc(0);
   s.on('data', d => { buf = Buffer.concat([buf, d]); for (; ;) { if (buf.length < 2) return; const op = buf[0] & 15, mask = buf[1] & 128; let n = buf[1] & 127, i = 2; if (n === 126) { if (buf.length < 4) return; n = buf.readUInt16BE(2); i = 4; } if (n === 127 || !mask || n > 65000) return drop(p); if (buf.length < i + 4 + n) return; const k = buf.subarray(i, i + 4), b = Buffer.from(buf.subarray(i + 4, i + 4 + n)); for (let j = 0; j < n; j++) b[j] ^= k[j & 3]; buf = buf.subarray(i + 4 + n); message(p, op, b); if (s.destroyed) return; } });
   s.on('close', () => drop(p));
 });

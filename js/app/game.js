@@ -4,23 +4,23 @@ const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; 
 const Opt = Object.assign({ vol: 70, speed: 1, vib: 1, shake: 1, pad: 1, left: 0, pads: null }, LS.get('bdv-options', {}));
 const SPEEDS = [['Posée', .72], ['Normale', .85], ['Vive', 1]];
 Opt.save = () => { LS.set('bdv-options', Object.assign({}, Opt)); Opt.apply(); }; Opt.apply = () => { G.tempo = SPEEDS[Opt.speed][1]; Snd.vol(Opt.vol / 100); };
-const DEF = { mode: 'duel', size: 1, level: 1, stage: 'falaise', rounds: 2, loop: 0, dummy: 'stand', slots: [{ ctrl: 'p1', style: 'boxe', color: 0 }, { ctrl: 'ai', style: 'tkd', color: 1 }, { ctrl: 'ai', style: 'capo', color: 4 }, { ctrl: 'ai', style: 'lutte', color: 5 }] };
+const DEF = { mode: 'duel', size: 1, level: 1, stage: 'falaise', rounds: 2, loop: 0, dummy: 'stand', slots: [{ ctrl: 'p1', style: 'boxe', color: 0, skin: 1 }, { ctrl: 'ai', style: 'tkd', color: 1, skin: 2 }, { ctrl: 'ai', style: 'capo', color: 4, skin: 4 }, { ctrl: 'ai', style: 'lutte', color: 5, skin: 6 }] };
 /* modes : duel · equipe · parcours · spectateur · entrainement · lecon · wifi */
 const ROUTE = [
-  { n: 'Le débutant', style: 'boxe', color: 8, level: 0, stage: 'falaise' }, { n: 'La liane', style: 'capo', color: 4, level: 0, stage: 'bambous' }, { n: 'La semelle', style: 'tkd', color: 1, level: 1, stage: 'toits' }, { n: 'L’étau', style: 'lutte', color: 5, level: 1, stage: 'falaise' },
-  { n: 'Les jumeaux', style: 'boxe', color: 2, level: 1, stage: 'toits', duo: { style: 'tkd', color: 3 } }, { n: 'Le balancier', style: 'capo', color: 7, level: 2, stage: 'bambous' }, { n: 'La faux', style: 'tkd', color: 9, level: 2, stage: 'falaise' }, { n: 'Le gardien du vide', style: 'lutte', color: 6, level: 2, stage: 'bambous', rounds: 2 }];
+  { n: 'Le débutant', skin: 0, style: 'boxe', color: 8, level: 0, stage: 'falaise' }, { n: 'La liane', skin: 4, style: 'capo', color: 4, level: 0, stage: 'bambous' }, { n: 'La semelle', skin: 2, style: 'tkd', color: 1, level: 1, stage: 'toits' }, { n: 'L’étau', skin: 6, style: 'lutte', color: 5, level: 1, stage: 'falaise' },
+  { n: 'Les jumeaux', skin: 3, style: 'boxe', color: 2, level: 1, stage: 'toits', duo: { style: 'tkd', color: 3, skin: 3 } }, { n: 'Le balancier', skin: 5, style: 'capo', color: 7, level: 2, stage: 'bambous' }, { n: 'La faux', skin: 9, style: 'tkd', color: 9, level: 2, stage: 'falaise' }, { n: 'Le gardien du vide', skin: 7, style: 'lutte', color: 6, level: 2, stage: 'bambous', rounds: 2 }];
 const Game = {
   cfg: Object.assign({}, DEF, LS.get('bordduvide', {})), screen: 'home', playing: false, paused: false, phase: 'fight', t: 0, score: [0, 0], need: 2, round: 1, route: LS.get('bdv-parcours', { at: 0, best: 0 }),
   get train() { return this.cfg.mode === 'entrainement'; }, get watch() { return this.cfg.mode === 'spectateur'; }, get remote() { return Net.role === 'guest'; },
   /* places 0 et 2 : équipe de gauche · 1 et 3 : équipe de droite */
   slots() {
     const c = this.cfg, s = c.slots.slice(0, c.size * 2).map(x => ({ ...x })); if (c.mode === 'wifi') return Net.slots();
-    if (c.mode === 'parcours') { const r = ROUTE[this.route.at], out = [{ ...c.slots[0], ctrl: 'p1' }, { ctrl: 'ai', style: r.style, color: r.color, name: r.n, level: r.level }]; if (r.duo) { out[1].name = 'Jumeau'; out.push({ ctrl: 'ai', style: 'lutte', color: 4, name: 'Allié', level: 1 }, { ctrl: 'ai', name: 'Jumelle', level: r.level, ...r.duo }); } for (const o of out.slice(1)) if (o.color === out[0].color) o.color = o.color === 9 ? 8 : 9; return out; }
+    if (c.mode === 'parcours') { const r = ROUTE[this.route.at], out = [{ ...c.slots[0], ctrl: 'p1' }, { ctrl: 'ai', style: r.style, color: r.color, skin: r.skin, name: r.n, level: r.level }]; if (r.duo) { out[1].name = 'Jumeau'; out.push({ ctrl: 'ai', style: 'lutte', color: 4, name: 'Allié', level: 1 }, { ctrl: 'ai', name: 'Jumelle', level: r.level, ...r.duo }); } for (const o of out.slice(1)) if (o.color === out[0].color) o.color = o.color === 9 ? 8 : 9; return out; }
     if (this.watch) for (const x of s) x.ctrl = 'ai'; if (this.train || c.mode === 'lecon') { s.length = 2; s[1].ctrl = 'ai'; } if (c.mode === 'duel' || c.mode === 'equipe' || this.train || c.mode === 'lecon') s[0].ctrl = 'p1'; return s;
   },
   build(slots, level, stage) {
     G.stage = STAGES[stage]; const me = slots.filter(s => s.ctrl !== 'ai').length, two = slots.length > 2;
-    G.f = slots.map((s, i) => { const side = i % 2; return new Fighter({ slot: i, team: side, ctrl: s.ctrl, style: s.style, color: COLORS[s.color][1], level: s.level ?? (side === 0 && me ? Math.min(level === 3 ? 1 : level, 2) : level), name: s.name || (s.ctrl === 'p1' ? (me > 1 ? 'Joueur 1' : 'Toi') : s.ctrl === 'p2' ? 'Joueur 2' : side === 0 && me ? 'Allié' : !me ? STYLES[s.style].n : two ? 'Rival ' + (i === 1 ? 1 : 2) : 'Rival') }); });
+    G.f = slots.map((s, i) => { const side = i % 2; return new Fighter({ slot: i, team: side, ctrl: s.ctrl, style: s.style, color: COLORS[s.color][1], skin: skinId(s.skin), level: s.level ?? (side === 0 && me ? Math.min(level === 3 ? 1 : level, 2) : level), name: s.name || (s.ctrl === 'p1' ? (me > 1 ? 'Joueur 1' : 'Toi') : s.ctrl === 'p2' ? 'Joueur 2' : side === 0 && me ? 'Allié' : !me ? STYLES[s.style].n : two ? 'Rival ' + (i === 1 ? 1 : 2) : 'Rival') }); });
     if (!me && !two && G.f[0].name === G.f[1].name) G.f[1].name += ' 2'; this.place();
   },
   spot(i) { return (i % 2 ? 1 : -1) * (Math.min(130, G.stage.W * .42) + (i > 1 ? 82 : 0)); },
@@ -70,11 +70,11 @@ const Game = {
   /* fond animé des menus */
   attract() {
     const k = Object.keys(STYLES).sort(() => Math.random() - .5), c = COLORS.map((_, i) => i).filter(i => i !== 9 && i !== 6).sort(() => Math.random() - .5); c.sort((a, b) => (b === 0) - (a === 0)); const st = Object.keys(STAGES);
-    this.build([{ ctrl: 'ai', style: k[0], color: c[0] }, { ctrl: 'ai', style: k[1], color: c[1] }], 2, this.screen === 'home' ? st[Math.floor(Math.random() * 3)] : this.cfg.stage); G.f.forEach(f => f.level = 2); this.phase = 'intro'; this.t = 40; moveCam(true);
+    this.build([{ ctrl: 'ai', style: k[0], color: c[0], skin: 1 + Math.floor(Math.random() * 9) }, { ctrl: 'ai', style: k[1], color: c[1], skin: 1 + Math.floor(Math.random() * 9) }], 2, this.screen === 'home' ? st[Math.floor(Math.random() * 3)] : this.cfg.stage); G.f.forEach(f => f.level = 2); this.phase = 'intro'; this.t = 40; moveCam(true);
   },
   preview() { this.build(this.slots(), 3, this.cfg.mode === 'parcours' ? ROUTE[Math.min(this.route.at, 7)].stage : this.cfg.stage); this.phase = 'fight'; },
   keepSpots() { G.f.forEach((f, i) => { const h = this.spot(i); if (f.state === 'stand') { const d = h - f.x; f.cmd.x = Math.abs(d) > 6 ? clamp(d / 40, -1, 1) : 0; if (Math.abs(f.cmd.x) < .3 && f.cmd.x) f.cmd.x = .3 * Math.sign(f.cmd.x); } if (f.out) f.spawn(h, -Math.sign(h)); }); },
-  random() { const k = Object.keys(STYLES), r = a => a[Math.floor(Math.random() * a.length)], c = COLORS.map((_, i) => i).sort(() => Math.random() - .5); this.cfg.slots.forEach((s, i) => { s.style = r(k); s.color = c[i]; }); this.cfg.stage = r(Object.keys(STAGES)); },
+  random() { const k = Object.keys(STYLES), r = a => a[Math.floor(Math.random() * a.length)], c = COLORS.map((_, i) => i).sort(() => Math.random() - .5); this.cfg.slots.forEach((s, i) => { s.style = r(k); s.color = c[i]; s.skin = Math.floor(Math.random() * SKINS.length); }); this.cfg.stage = r(Object.keys(STAGES)); },
   pause(p) { if (!this.playing || this.vsT > 0) return; Net.pause(p); this.paused = p; UI.pause(p); Input.clear(); }
 };
 G.sound = (k, f, d) => { if (!['play', 'over', 'moves', 'setup', 'route'].includes(Game.screen)) return; Snd.play(k, d); Net.sound(k, d); if ((k === 'hit' || k === 'ko') && Input.touch && Opt.vib && Game.screen === 'play' && f && f.ctrl === 'p1') buzz(k === 'ko' ? 60 : 14); };

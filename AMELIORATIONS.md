@@ -29,6 +29,14 @@ Chaque ligne a son critère. « Fait » veut dire vérifié, pas seulement écri
 | Partie Wi-Fi de deux à quatre joueurs | duel, équipes, ou ensemble contre l'IA |
 | Application installable | se met à jour seule à l'ouverture, marche hors ligne |
 
+## V2.3 : mouvements et tenues
+
+- Saut refait : élan ramassé, poussée jusqu'à la pointe des pieds, corps étiré, genoux ramassés au sommet, jambes qui cherchent le sol, réception amortie selon la chute.
+- Salto plus groupé ; second saut sur place avec les genoux qui remontent.
+- Esquive plongeante : de vrais pas au lieu de glisser à genoux. Glissade, charge d'épaule et aú batido : reprise d'appuis naturelle.
+- Dix tenues au choix, visibles dans tous les modes et en partie Wi-Fi, sans effet sur le combat.
+- Nouveau contrôle `tests/appuis.js` : aucun corps ne flotte au sol, 180 mouvements vérifiés.
+
 ## Ensuite
 
 1. Essai sur de vrais téléphones : taille des boutons, fluidité, vibrations.

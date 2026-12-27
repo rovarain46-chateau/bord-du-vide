@@ -49,7 +49,7 @@ function limb(J, n, w, from = 0) {
 function drawFighter(f, T) {
   const J = f.J, c = hex(f.color), lum = (c[0] * 2 + c[1] * 5 + c[2]) / 8, far = lum < 60 ? [122, 128, 134] : lum > 200 ? [150, 152, 150] : [c[0] * .55, c[1] * .55, c[2] * .55], hot = c[0] > 180 && c[1] < 70 && c[2] < 70 ? [255, 240, 225] : [240, 28, 28];
   const red = k => { const v = f.flash[k]; return v > 0 ? (.62 + .38 * Math.cos((30 - v) * .62)) * Math.min(1, v / 12 + .2) : 0; }, col = (z, k) => { const s = clamp((3 - z) / 26, 0, .62), b = c.map((v, i) => v + (far[i] - v) * s); return mixC(b, hot, k); };
-  g.save(); g.translate(f.x + (f.jolt > .3 ? Math.sin(G.clock * 2.6) * f.jolt : 0), f.hipY); g.lineCap = g.lineJoin = 'round';
+  g.save(); g.translate(f.x + (f.jolt > .3 ? Math.sin(G.clock * 2.6) * f.jolt : 0), f.hipY); g.lineCap = g.lineJoin = 'round'; skinBack(f);
   const L = [[J.elR.z * .6 + J.haR.z * .4 + .1, ['shR', 'elR', 'haR'], 8.4, 'ra', 1], [J.elL.z * .6 + J.haL.z * .4, ['shL', 'elL', 'haL'], 8.4, 'la', 1], [J.knR.z * .6 + J.anR.z * .4 + .1, ['hpR', 'knR', 'anR', 'toR'], 9.6, 'rl'], [J.knL.z * .6 + J.anL.z * .4, ['hpL', 'knL', 'anL', 'toL'], 9.6, 'll'], [0, null]];
   L.sort((a, b) => a[0] - b[0]);
   for (const [z, n, w, k, arm] of L) {
@@ -57,10 +57,10 @@ function drawFighter(f, T) {
       /* buste relié au bassin, aux hanches et aux épaules */
       const H = J.hip, C = J.chest, N = J.neck; g.strokeStyle = col(3, red('b')); g.lineWidth = 11.5; g.beginPath(); g.moveTo(H.x, H.y); g.quadraticCurveTo(C.x * 2 - (H.x + N.x) / 2, C.y * 2 - (H.y + N.y) / 2, N.x, N.y); g.stroke();
       const bx = lerp(N.x, C.x, .3), by = lerp(N.y, C.y, .3); g.lineWidth = 8.6; g.beginPath(); g.moveTo(J.shL.x, J.shL.y); g.quadraticCurveTo(bx, by, J.shR.x, J.shR.y); g.moveTo(J.hpL.x, J.hpL.y); g.lineTo(H.x, H.y); g.lineTo(J.hpR.x, J.hpR.y); g.stroke();
-      g.strokeStyle = g.fillStyle = col(3, red('h')); limb(J, ['neck', 'head'], 8); g.beginPath(); g.arc(J.head.x, J.head.y, LEN.head, 0, 7); g.fill(); continue;
+      g.strokeStyle = g.fillStyle = col(3, red('h')); limb(J, ['neck', 'head'], 8); g.beginPath(); g.arc(J.head.x, J.head.y, LEN.head, 0, 7); g.fill(); skinFront(f); continue;
     }
     const near = z > 0; if (near) { g.strokeStyle = T.halo; g.lineCap = 'butt'; limb(J, n.slice(0, 3), w + 2.6, arm ? .42 : .5); g.lineCap = 'round'; if (arm) { g.fillStyle = T.halo; g.beginPath(); g.arc(J[n[2]].x, J[n[2]].y, 7.4, 0, 7); g.fill(); } }
-    const r = arm && f.guardFx > 0 ? 0 : red(k); g.strokeStyle = g.fillStyle = col(z, r); if (arm && f.guardFx > 0) g.strokeStyle = g.fillStyle = mixC(c, [255, 255, 255], .75 * f.guardFx / 14 * (lum > 200 ? -.6 : 1)); limb(J, n, w); if (arm) { g.beginPath(); g.arc(J[n[2]].x, J[n[2]].y, 5.9, 0, 7); g.fill(); }
+    const r = arm && f.guardFx > 0 ? 0 : red(k); g.strokeStyle = g.fillStyle = col(z, r); if (arm && f.guardFx > 0) g.strokeStyle = g.fillStyle = mixC(c, [255, 255, 255], .75 * f.guardFx / 14 * (lum > 200 ? -.6 : 1)); limb(J, n, w); if (arm) { g.beginPath(); g.arc(J[n[2]].x, J[n[2]].y, 5.9, 0, 7); g.fill(); skinHand(f, J[n[1]], J[n[2]], near); }
   }
   g.restore();
 }

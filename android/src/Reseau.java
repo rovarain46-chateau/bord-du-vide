@@ -123,7 +123,7 @@ final class Reseau {
   }
 
   /* ───── le téléphone qui crée la partie ───── */
-  static final class Joueur { int id, couleur; String style = "boxe"; Lien l; }
+  static final class Joueur { int id, couleur, tenue; String style = "boxe"; Lien l; }
   static final class Serveur {
     private final Context ctx; private final ServerSocket ss; private final List<Joueur> joueurs = new ArrayList<>(); private final Set<Socket> ouverts = Collections.synchronizedSet(new HashSet<>()); private int suivant = 1;
     Serveur(Context c) throws IOException { ctx = c; ss = new ServerSocket(); ss.setReuseAddress(true); ss.bind(new InetSocketAddress(PORT)); new Thread(this::accueillir, "partie").start(); new Thread(this::battre, "pouls").start(); }
@@ -165,12 +165,12 @@ final class Reseau {
     }
     private int libre(int c, Joueur moi) { for (int n = 0; n < 10; n++, c = (c + 1) % 10) { boolean pris = false; for (Joueur j : joueurs) if (j != moi && j.couleur == c) pris = true; if (!pris) return c; } return 0; }
     private static void texte(Joueur j, String t) { j.l.envoyer(1, t.getBytes(StandardCharsets.UTF_8)); }
-    private void dire() throws Exception { JSONArray l = new JSONArray(); for (Joueur j : joueurs) l.put(new JSONObject().put("id", j.id).put("style", j.style).put("color", j.couleur)); for (Joueur j : joueurs) texte(j, new JSONObject().put("t", "salon").put("id", j.id).put("host", joueurs.get(0).id).put("peers", l).toString()); }
+    private void dire() throws Exception { JSONArray l = new JSONArray(); for (Joueur j : joueurs) l.put(new JSONObject().put("id", j.id).put("style", j.style).put("color", j.couleur).put("skin", j.tenue)); for (Joueur j : joueurs) texte(j, new JSONObject().put("t", "salon").put("id", j.id).put("host", joueurs.get(0).id).put("peers", l).toString()); }
     private void message(Joueur j, int op, byte[] d) throws Exception {
       if (joueurs.isEmpty()) return; boolean hote = joueurs.get(0) == j;
       if (op == 2) { if (hote) for (Joueur k : joueurs) if (k != j) k.l.envoyer(2, d); return; }
       String t = new String(d, StandardCharsets.UTF_8); JSONObject m; try { m = new JSONObject(t); } catch (Exception e) { return; } String quoi = m.optString("t");
-      if (quoi.equals("me")) { String s = m.optString("style"); if (s.matches("boxe|tkd|lutte|capo")) j.style = s; int c = m.optInt("color", 0); j.couleur = libre(c >= 0 && c < 10 ? c : 0, j); dire(); return; }
+      if (quoi.equals("me")) { String s = m.optString("style"); if (s.matches("boxe|tkd|lutte|capo")) j.style = s; int k = m.optInt("skin", 0); j.tenue = k >= 0 && k < 32 ? k : 0; int c = m.optInt("color", 0); j.couleur = libre(c >= 0 && c < 10 ? c : 0, j); dire(); return; }
       if (hote) { for (Joueur k : joueurs) if (k != j) texte(k, t); }
       else if (quoi.equals("i")) { String e = m.optString("e"); double x = m.optDouble("x", 0), y = m.optDouble("y", 0); texte(joueurs.get(0), new JSONObject().put("t", "i").put("from", j.id).put("x", Double.isNaN(x) ? 0 : x).put("y", Double.isNaN(y) ? 0 : y).put("G", m.optBoolean("G")).put("e", e.substring(0, Math.min(6, e.length()))).toString()); }
     }

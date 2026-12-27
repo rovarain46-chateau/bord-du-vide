@@ -1,12 +1,12 @@
 'use strict';
 /* Squelette 3D projeté de profil. Angles absolus : 0 = vers le bas, 90 = vers l'avant, 180 = vers le haut.
    Une pose s'écrit en texte : « l10 t-20 h62 LF22 RF-22 RA38,14/158,-6 »
-   y rotation du corps · p bascule (salto) · l buste penché · a dos rond · t épaules · n tête · u élévation · x bassin · h hauteur bassin
+   y rotation du corps · p bascule (salto) · l buste penché · a dos rond · t épaules · n tête · u élévation · x bassin · h hauteur bassin · f pointe des pieds
    RA/LA bras, RL/LL jambe libre (segment/segment, avec ouverture latérale), RF/LF pied planté au sol. S = retour en garde. */
 const D2R = Math.PI / 180;
 const LEN = { leg: 37, torso: 48, neck: 21, head: 14, arm: 27, foot: 14, hw: 5, sw: 9.5 };
-const YAW = 0, PITCH = 1, LEAN = 2, ARCH = 3, TWIST = 4, NOD = 5, LIFT = 6, RA = 7, LA = 11, RL = 15, LL = 19, HX = 23, NP = 24;
-const SCAL = { y: YAW, p: PITCH, l: LEAN, a: ARCH, t: TWIST, n: NOD, u: LIFT, x: HX };
+const YAW = 0, PITCH = 1, LEAN = 2, ARCH = 3, TWIST = 4, NOD = 5, LIFT = 6, RA = 7, LA = 11, RL = 15, LL = 19, HX = 23, FT = 24, NP = 25;
+const SCAL = { y: YAW, p: PITCH, l: LEAN, a: ARCH, t: TWIST, n: NOD, u: LIFT, x: HX, f: FT };
 const LIMB = { RA, LA, RL, LL };
 
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -20,7 +20,7 @@ function parsePose(str, prev, stance) {
   const p = copyPose(prev || stance || newPose(), newPose());
   for (const tk of str.trim().split(/\s+/)) {
     if (tk === 'S') { copyPose(stance, p); continue; }
-    let m = /^([yplatnuxh])(-?[\d.]+)$/.exec(tk);
+    let m = /^([yplatnuxhf])(-?[\d.]+)$/.exec(tk);
     if (m) { if (m[1] === 'h') p.h = +m[2]; else p.v[SCAL[m[1]]] = +m[2]; continue; }
     m = /^(RF|LF)(-?[\d.]+)(?:,(-?[\d.]+))?$/.exec(tk);
     if (m) { p[m[1] === 'RF' ? 'rf' : 'lf'] = [+m[2], +(m[3] || 0)]; continue; }
@@ -108,7 +108,7 @@ function solveFK(A, J, dir, flat, free) {
     let t = A[l0], h = A[l0 + 2]; const o1 = A[l0 + 1], o2 = A[l0 + 3];
     const kk = clamp((52 - Math.max(Math.abs(o1), Math.abs(o2))) / 20, 0, 1); if (kk) h = lerp(h, clamp(h, t - 158, t + 4), kk);
     seg(hp, kn, t, o1, s, yc, ys, LEN.leg); seg(kn, an, h, o2, s, yc, ys, LEN.leg);
-    seg(an, to, h + 62, o2 * .8, s, yc, ys, LEN.foot);
+    seg(an, to, h + 62 - A[FT], o2 * .8, s, yc, ys, LEN.foot);
   }
   const pr = A[PITCH] * D2R, pc = Math.cos(pr), ps = Math.sin(pr); let low = 1e9;
   for (const n of JN) {
@@ -116,9 +116,11 @@ function solveFK(A, J, dir, flat, free) {
     const r = n === 'head' ? LEN.head : n === 'hip' || n === 'chest' || n === 'neck' ? 6 : 4; if (n !== 'toR' && n !== 'toL' && !(free && (n[0] === 'e' || n === 'haR' || n === 'haL')) && y - r < low) low = y - r;
   }
   /* pied à plat quand la cheville est près du sol */
+  const tip = clamp(A[FT], 0, 70) * D2R;
   if (flat && Math.abs(pc) > .5) for (const [an, to] of [[J.anR, J.toR], [J.anL, J.toL]]) {
     const k = clamp(1 - (an.y - 4 - low) / 22, 0, 1) * (pc > 0 ? 1 : 0);
     const fx = an.x + dir * LEN.foot * (Math.abs(yc) < .35 ? .35 * Math.sign(yc || 1) : yc); to.x = lerp(to.x, fx, k); to.y = lerp(to.y, an.y - 1, k);
+    if (tip > 0 && k > 0) { to.x = lerp(to.x, an.x + (to.x - an.x) * Math.cos(tip), k); to.y = lerp(to.y, an.y - 1 - LEN.foot * Math.sin(tip), k); low = Math.min(low, to.y - 3); } /* sur la pointe : le talon se lève */
   }
   return -low;
 }

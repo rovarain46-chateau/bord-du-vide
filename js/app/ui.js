@@ -4,11 +4,13 @@ const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAl
 /* vignettes : le vrai moteur dessine un stickman dans une pose donnée */
 const SIGN = { boxe: ['hook', 13], tkd: ['highkick', 19], lutte: ['hammerfist', 9], capo: ['meialua', 25] }, _pc = {};
 function portrait(style, color, move, t, w = 120, h = 120, z = .74, dy = 0, dx = 0, flip, halo = '#ffffff') {
-  const key = [style, color, move, t, w, h, z, flip, halo].join(); if (_pc[key]) return _pc[key]; const c = document.createElement('canvas'), d = 2, f = new Fighter({ style, color, ctrl: 'x', level: 3 }), old = g, st = G.stage; c.width = w * d; c.height = h * d; G.stage = STAGES.falaise;
+  const [tone, skin] = String(color).split('~'); /* couleur~tenue */
+  const key = [style, color, move, t, w, h, z, flip, halo].join(); if (_pc[key]) return _pc[key]; const c = document.createElement('canvas'), d = 2, f = new Fighter({ style, color: tone, skin: skinId(+skin), ctrl: 'x', level: 3 }), old = g, st = G.stage; c.width = w * d; c.height = h * d; G.stage = STAGES.falaise;
   f.spawn(0, flip ? -1 : 1); if (REACT[move]) { evalKeys(f.S.react[move], t, f.cur); f.state = 'stand'; } else if (move) { f.move = MOVES[move]; f.tgt = null; f.state = 'attack'; f.t = t; f.pose(0); f.cur.set(f.A); } f.off.fill(0); f.fresh = true; f.hipOff = 0; f.wasG = undefined; f.lk.R = { e: 0, st: 0 }; f.lk.L = { e: 0, st: 0 }; f.sq = f.sqv = 0; f.place(0); if (MOVES[move] && MOVES[move].air) f.hipY = 62;
   g = c.getContext('2d'); g.scale(d, d); g.translate(w / 2 + dx, h - 8 - dy); g.scale(z * h / 120, -z * h / 120); try { drawFighter(f, { halo }); } finally { g = old; G.stage = st; } return _pc[key] = c.toDataURL();
 }
 function stagePic(id) { if (_pc[id]) return _pc[id]; const c = document.createElement('canvas'), o = [g, VW, VH, cam.x, cam.y, cam.z]; c.width = 240; c.height = 120; g = c.getContext('2d'); VW = 240; VH = 120; cam.x = 0; cam.y = 60; cam.z = .16; const S = STAGES[id]; try { backdrop(id); g.save(); g.translate(120, 74); g.scale(.16, -.16); g.translate(0, -30); slab(0, 0, S.W, 190, THEME[id], true); for (const p of S.plats) slab(p.x, p.y, p.w, 22, THEME[id]); g.restore(); } finally { [g, VW, VH, cam.x, cam.y, cam.z] = o; } return _pc[id] = c.toDataURL('image/jpeg', .85); }
+const tint = s => COLORS[s.color][1] + '~' + skinId(s.skin);
 const press1 = (a, v, on, inner, more = '') => `<button data-a="${a}" data-v="${v}" aria-pressed="${!!on}" ${more}>${inner}</button>`;
 const segs = (a, l, cur) => l.map(([v, n]) => press1(a, v, String(cur) === String(v), n)).join('');
 const UI = {
@@ -23,12 +25,14 @@ const UI = {
   tick() { if (this.msgT > 0 && --this.msgT <= 0) $('#msg').classList.remove('go'); },
   /* carton « X contre Y » avant le match */
   versus(on = true) {
-    const v = $('#vs'); v.hidden = !on; if (!on) return; for (const t of [0, 1]) { const l = G.f.filter(f => f.team === t); v.children[t].innerHTML = l.map(f => `<img alt="" src="${portrait(f.style, f.color, SIGN[f.style][0], SIGN[f.style][1], l.length > 1 ? 214 : 300, 260, .66, 0, 0, t === 1, t ? '#a9c3e0' : '#f3b9a8')}">`).join('') + `<b>${l.map(f => f.name).join(' et ')}</b><span>${l.map(f => f.S.n).join(', ') === l.map(f => f.name).join(', ') ? '' : l.map(f => f.S.n).join(', ')}</span>`; v.children[t].style.setProperty('--n', l.length); }
+    const v = $('#vs'); v.hidden = !on; if (!on) return; for (const t of [0, 1]) { const l = G.f.filter(f => f.team === t); v.children[t].innerHTML = l.map(f => `<img alt="" src="${portrait(f.style, f.color + '~' + skinId(f.skin), SIGN[f.style][0], SIGN[f.style][1], l.length > 1 ? 214 : 300, 260, .66, 0, 0, t === 1, t ? '#a9c3e0' : '#f3b9a8')}">`).join('') + `<b>${l.map(f => f.name).join(' et ')}</b><span>${l.map(f => f.S.n).join(', ') === l.map(f => f.name).join(', ') ? '' : l.map(f => f.S.n).join(', ')}</span>`; v.children[t].style.setProperty('--n', l.length); }
   },
   /* ───── préparation ───── */
   mode(m) { const c = Game.cfg; c.mode = m; c.size = m === 'equipe' ? 2 : m === 'spectateur' ? c.size : 1; if (m === 'entrainement') c.slots[1].ctrl = 'ai'; Snd.init(); this.show(m === 'parcours' ? 'route' : 'setup'); },
   title() { const c = Game.cfg; return { duel: '1 contre 1', equipe: '2 contre 2', spectateur: 'IA contre IA', entrainement: 'Entraînement', parcours: 'Parcours', wifi: 'Partie Wi-Fi' }[c.mode] || ''; },
   styleCards(i, cur, color) { return `<div class="cards">${Object.values(STYLES).map(S => press1('style', S.id, cur === S.id, `<img alt="" src="${portrait(S.id, cur === S.id ? color : '#171b1f', ...SIGN[S.id], 120, 88, .64)}"><b>${S.n}</b>`, `data-i="${i}"`)).join('')}</div>`; },
+  /* tenue : une ligne avec deux flèches */
+  skins(i, cur) { return `<div class="skin" role="group" aria-label="Tenue"><button data-a="skin" data-v="-1" data-i="${i}" aria-label="Tenue précédente">‹</button><span aria-live="polite">${SKINS[skinId(cur)]}</span><button data-a="skin" data-v="1" data-i="${i}" aria-label="Tenue suivante">›</button></div>`; },
   bars(id) { const S = STYLES[id]; return `<div class="about"><p>${S.short}</p><dl>${['Vitesse', 'Force', 'Esquive', 'Saisie'].map((n, k) => `<dt>${n}</dt><dd aria-label="${S.bars[k]} sur 5">${'<i class="on"></i>'.repeat(S.bars[k])}${'<i></i>'.repeat(5 - S.bars[k])}</dd>`).join('')}</dl></div>`; },
   swatches(i, cur) { return `<div class="cols" role="group" aria-label="Couleur">${COLORS.map((k, q) => press1('color', q, cur === q, '', `data-i="${i}" aria-label="${k[0]}" title="${k[0]}" style="background:${k[1]}"`)).join('')}</div>`; },
   drawSetup() {
@@ -37,7 +41,7 @@ const UI = {
       const ids = two ? [t, t + 2] : [t]; if (!ids.includes(this.tab[t])) this.tab[t] = ids[0]; const i = this.tab[t], s = c.slots[i];
       const nm = k => w ? (two ? 'IA ' + (k > 1 ? 2 : 1) : 'IA') : k === 0 ? 'Toi' : k === 2 ? 'Allié' : two ? 'Rival ' + (k > 1 ? 2 : 1) : tr ? 'Partenaire' : 'Adversaire';
       const who = !w && !tr && i !== 0 && fine ? `<div class="seg sm">${[['ai', 'IA'], ['p2', 'Joueur 2']].map(([k, n]) => press1('ctrl', k, s.ctrl === k, n, `data-i="${i}"`)).join('')}</div>` : '';
-      $('#team' + t).innerHTML = `${two ? `<div class="seg tabs">${ids.map(k => press1('tab', k, k === i, `<i style="background:${COLORS[c.slots[k].color][1]}"></i>${nm(k)}`, `data-i="${t}"`)).join('')}</div>` : `<h2>${nm(i)}</h2>`}${this.styleCards(i, s.style, COLORS[s.color][1])}${this.bars(s.style)}${this.swatches(i, s.color)}${who}`;
+      $('#team' + t).innerHTML = `${two ? `<div class="seg tabs">${ids.map(k => press1('tab', k, k === i, `<i style="background:${COLORS[c.slots[k].color][1]}"></i>${nm(k)}`, `data-i="${t}"`)).join('')}</div>` : `<h2>${nm(i)}</h2>`}${this.styleCards(i, s.style, tint(s))}${this.bars(s.style)}${this.swatches(i, s.color)}${this.skins(i, s.skin)}${who}`;
     }
     $('#optStage').innerHTML = Object.entries(STAGES).map(([k, s]) => press1('stage', k, c.stage === k, `<img alt="" src="${stagePic(k)}"><span>${s.n}</span>`)).join('');
     const row = (n, h) => `<div class="row"><span>${n}</span><div class="seg sm">${h}</div></div>`;
@@ -47,7 +51,7 @@ const UI = {
   set(b) {
     const { a, v } = b.dataset, i = +b.dataset.i, c = Game.cfg; Snd.init(); Snd.play('tick');
     if (a === 'tab') this.tab[i] = +v; else if (['level', 'rounds', 'loop'].includes(a)) c[a] = +v; else if (a === 'dummy') c.dummy = v; else if (a === 'size') { c.size = +v; Game.preview(); fitView(); } else if (a === 'stage') { c.stage = v; Game.preview(); } else {
-      const s = c.slots[i]; if (a === 'color') { const o = c.slots.find((q, k) => k !== i && k < c.size * 2 && q.color === +v); if (o) o.color = s.color; s.color = +v; G.f.forEach((f, k) => { if (c.slots[k] && c.mode !== 'parcours') f.color = COLORS[c.slots[k].color][1]; else if (k === 0) f.color = COLORS[s.color][1]; }); } else if (a === 'ctrl') { if (v === 'p2') c.slots.forEach((q, k) => { if (k && q.ctrl === 'p2') q.ctrl = 'ai'; }); s.ctrl = v; }
+      const s = c.slots[i]; if (a === 'color') { const o = c.slots.find((q, k) => k !== i && k < c.size * 2 && q.color === +v); if (o) o.color = s.color; s.color = +v; G.f.forEach((f, k) => { if (c.slots[k] && c.mode !== 'parcours') f.color = COLORS[c.slots[k].color][1]; else if (k === 0) f.color = COLORS[s.color][1]; }); } else if (a === 'skin') { s.skin = (skinId(s.skin) + +v + SKINS.length) % SKINS.length; const f = G.f[c.mode === 'parcours' ? 0 : i]; if (f) { f.skin = s.skin; f.rope = null; } } else if (a === 'ctrl') { if (v === 'p2') c.slots.forEach((q, k) => { if (k && q.ctrl === 'p2') q.ctrl = 'ai'; }); s.ctrl = v; }
       else { s.style = v; const f = G.f[i]; if (f) { f.style = v; f.S = STYLES[v]; f.gk = 0; f.go('stand', 14); const p = { boxe: 'hook', tkd: 'spinhook', lutte: 'hammerfist', capo: 'meialua' }[v]; setTimeout(() => { if (['setup', 'route'].includes(Game.screen) && f.state === 'stand' && f.style === v) { f.cmd.x = 0; startAttack(f, p); } }, 240); } }
     }
     const sel = `.scr:not([hidden]) [data-a="${a}"][data-v="${v}"]` + (b.dataset.i ? `[data-i="${b.dataset.i}"]` : ''); if (Game.screen === 'route') this.drawRoute(); else this.drawSetup(); const n = $(sel); if (n) n.focus({ preventScroll: true }); LS.set('bordduvide', c);
@@ -55,8 +59,8 @@ const UI = {
   /* ───── parcours ───── */
   drawRoute() {
     const R = Game.route, c = Game.cfg, s = c.slots[0]; if (R.at >= ROUTE.length) R.at = 0; const r = ROUTE[R.at];
-    $('#routeMe').innerHTML = `<h2>Toi</h2>${this.styleCards(0, s.style, COLORS[s.color][1])}${this.bars(s.style)}${this.swatches(0, s.color)}`;
-    $('#routeL').innerHTML = ROUTE.map((q, i) => `<li class="${i < R.at ? 'done' : i === R.at ? 'now' : ''}"><img alt="" src="${portrait(q.style, i <= R.at ? COLORS[q.color][1] : '#59636b', ...SIGN[q.style], 84, 84, .7, 0, 0, true, i === R.at ? '#ffffff' : i < R.at ? '#5b7a9c' : '#152f4e')}"><b>${i + 1}</b></li>`).join('');
+    $('#routeMe').innerHTML = `<h2>Toi</h2>${this.styleCards(0, s.style, tint(s))}${this.bars(s.style)}${this.swatches(0, s.color)}${this.skins(0, s.skin)}`;
+    $('#routeL').innerHTML = ROUTE.map((q, i) => `<li class="${i < R.at ? 'done' : i === R.at ? 'now' : ''}"><img alt="" src="${portrait(q.style, i <= R.at ? tint(q) : '#59636b', ...SIGN[q.style], 84, 84, .7, 0, 0, true, i === R.at ? '#ffffff' : i < R.at ? '#5b7a9c' : '#152f4e')}"><b>${i + 1}</b></li>`).join('');
     $('#routeN').innerHTML = `<b>${r.n}</b><span>${STYLES[r.style].n}${r.duo ? ' et ' + STYLES[r.duo.style].n.toLowerCase() + ', avec un allié' : ''} · ${STAGES[r.stage].n} · ${LEVELS[r.level].n}${r.rounds ? ' · ' + r.rounds + ' manches' : ''}</span>`; $('#routeGo').textContent = R.at ? 'Combat ' + (R.at + 1) : 'Commencer'; $('#routeZ').hidden = !R.at;
   },
   /* ───── liste des coups ───── */
@@ -82,7 +86,7 @@ const UI = {
     $('#vol').oninput = e => { Opt.vol = +e.target.value; Opt.save(); Snd.init(); Snd.play('hit', 7); };
   },
   setting(b) { const { a, v } = b.dataset; Snd.init(); if (a === 'keys') return Keys.show(); if (a === 'edit') return PadEdit.open(); Opt[a] = +v; if (a === 'pad' || a === 'left') Opt.pads = null; Opt.save(); Snd.play('tick'); this.drawSettings(); const n = $(`#setL [data-a="${a}"][data-v="${v}"]`); if (n) n.focus({ preventScroll: true }); },
-  drawLearn() { const c = Game.cfg.slots[0], done = LS.get('bdv-lecons', {}); $('#learnL').innerHTML = Object.values(STYLES).map(S => `<button data-v="${S.id}"><img alt="" src="${portrait(S.id, COLORS[c.color][1], ...SIGN[S.id], 200, 210, .72, 14)}"><b>${S.n}</b><span>${done[S.id] ? 'Terminé, à revoir quand tu veux' : S.short}</span></button>`).join(''); },
+  drawLearn() { const c = Game.cfg.slots[0], done = LS.get('bdv-lecons', {}); $('#learnL').innerHTML = Object.values(STYLES).map(S => `<button data-v="${S.id}"><img alt="" src="${portrait(S.id, tint(c), ...SIGN[S.id], 200, 210, .72, 14)}"><b>${S.n}</b><span>${done[S.id] ? 'Terminé, à revoir quand tu veux' : S.short}</span></button>`).join(''); },
   /* ───── pause et résultat ───── */
   pause(p) { $('#pause').hidden = !p; if (!p) return; const c = Game.cfg, tr = Game.train; $('#pauseX').innerHTML = tr ? `<div class="row"><span>Partenaire</span><div class="seg sm">${segs('dummy', [['stand', 'Immobile'], ['guard', 'Garde'], ['attack', 'Attaque'], ['ai', 'IA']], c.dummy)}</div></div>` : ''; $('#quit').hidden = c.mode === 'lecon' || c.mode === 'wifi'; $('#restart').hidden = c.mode === 'wifi'; $('#resume').focus(); },
   result(title, won, next) {

@@ -14,7 +14,11 @@ const LIM = { [LEAN]: [-62, 72], [ARCH]: [-28, 38], [NOD]: [-46, 44], [TWIST]: [
 const NOLOCK = new Set(['down', 'getup', 'getupF', 'ko', 'climb', 'hang', 'launch', 'koair', 'grabbed', 'roll', 'kip']);
 const BRF = [[RA, 112], [RA + 1, 12], [RA + 2, 128], [RA + 3, 8], [LA, 92], [LA + 1, 12], [LA + 2, 116], [LA + 3, 8], [NOD, -26], [ARCH, -6], [RL, 4], [RL + 2, -34], [LL, 22], [LL + 2, -30]], BRB = [[RA, -46], [RA + 1, 26], [RA + 2, -22], [RA + 3, 16], [LA, -20], [LA + 1, 26], [LA + 2, 8], [LA + 3, 16], [NOD, 30], [ARCH, 14], [RL, 34], [RL + 2, -14], [LL, 58], [LL + 2, -26]];
 const HANDS = new Set(['meialua', 'macaco', 'batido']); /* appuis sur les mains voulus */
-const TUCKF = [[RL, 98], [RL + 2, -24], [LL, 112], [LL + 2, -14], [LEAN, 26], [ARCH, 24], [NOD, 26], [RA, 58], [RA + 2, 96], [LA, 68], [LA + 2, 108]], TUCKB = [[RL, 92], [RL + 2, -34], [LL, 108], [LL + 2, -22], [LEAN, 6], [ARCH, 14], [NOD, -14], [RA, 66], [RA + 2, 84], [LA, 76], [LA + 2, 96]];
+const TUCKF = [[RL, 116], [RL + 2, -32], [LL, 126], [LL + 2, -22], [LEAN, 34], [ARCH, 28], [NOD, 26], [RA, 46], [RA + 1, 8], [RA + 2, 74], [LA, 54], [LA + 1, 8], [LA + 2, 84], [FT, 30]], TUCKB = [[RL, 104], [RL + 2, -42], [LL, 116], [LL + 2, -30], [LEAN, 14], [ARCH, 20], [NOD, 4], [RA, 50], [RA + 1, 8], [RA + 2, 74], [LA, 58], [LA + 1, 8], [LA + 2, 84], [FT, 30]];
+/* saut : ramassé, poussée, réception */
+const CROUCH = [[LEAN, 36], [ARCH, 14], [NOD, -14], [RA, -24], [RA + 1, 16], [RA + 2, 30], [RA + 3, 8], [LA, -8], [LA + 1, 16], [LA + 2, 48], [LA + 3, 8]], PUSH = [[LEAN, 2], [ARCH, -8], [NOD, -8], [FT, 58], [RA, 66], [RA + 1, 12], [RA + 2, 112], [LA, 62], [LA + 1, 12], [LA + 2, 112]], ABSORB = [[ARCH, 16], [NOD, -10], [RA, 14], [RA + 1, 26], [RA + 2, 66], [RA + 3, 14], [LA, 30], [LA + 1, 26], [LA + 2, 74], [LA + 3, 14]];
+/* images restantes avant de toucher le sol */
+const airTime = f => { const g = floorAt(f.x, f.y + 20); return g > -1e8 ? (f.vy + Math.sqrt(Math.max(0, f.vy * f.vy + 2 * GRAV * Math.max(0, f.y - g)))) / GRAV : 99; };
 const LIMBS = [['hpR', 'knR', 'anR'], ['hpL', 'knL', 'anL'], ['shR', 'elR', 'haR'], ['shL', 'elL', 'haL']];
 const _lead = new Float32Array(NP), _lag = new Float32Array(NP);
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -99,12 +103,14 @@ class Fighter {
       } else { evalKeys(R[s === 'grabbed' ? 'grabbed' : 'tumble'], this.t, A); A[PITCH] = this.spinA; if (s === 'launch') this.brace(A); }
     }
     else if (s === 'air') {
-      /* montée : corps étiré, bras lancés ; sommet : genoux ramassés ; descente : jambes qui cherchent le sol */
-      const P = this.P, k = clamp(this.vy / 8.5, -1, 1), up = smooth(Math.max(0, k)), dn = smooth(Math.max(0, -k)), top = 1 - up - dn, w = clamp(this.vx * this.dir / 4, -1, 1), F = Math.max(0, w), B = Math.max(0, -w); copyPose(this.S.pose, P); P.rf = P.lf = null;
-      const mix = (i, u, t, d) => { P.v[i] = u * up + t * top + d * dn; };
-      mix(RL, -16 + 44 * B, 34 + 14 * B, 2 + 10 * B); mix(RL + 2, -40 + 14 * B, -64 + 20 * B, -20 + 6 * B); mix(LL, 34 + 34 * F + 14 * B, 74, 24 + 10 * F); mix(LL + 2, -30 - 10 * F, -44, -10);
-      P.v[RL + 1] = P.v[LL + 1] = 6; P.v[RA] += 54 * up + 14 * top - 6 * dn; P.v[RA + 2] += 12 * up - 16 * top - 46 * dn; P.v[LA] += 44 * up + 8 * top + 8 * dn; P.v[LA + 2] += 10 * up - 14 * top - 34 * dn; P.v[RA + 1] += 18 * dn; P.v[LA + 1] += 18 * dn;
-      P.v[LEAN] += w * 11 * (up + top * .8) + 5 * top + 7 * dn; P.v[ARCH] += 7 * top - 7 * up; P.v[NOD] += 6 * dn - 7 * up;
+      /* montée : corps étiré, bras lancés ; sommet : genoux ramassés ; les jambes se déplient juste à temps pour le sol */
+      const P = this.P, w = clamp(this.vx * this.dir / 4, -1, 1), F = Math.max(0, w), B = Math.max(0, -w), up = smooth(clamp(this.vy / 8.5, 0, 1)), dn = (1 - up) * Math.max(smooth(clamp(-this.vy / 10, 0, 1)) * .45, this.vy < 0 ? smooth(clamp((15 - airTime(this)) / 12, 0, 1)) : 0), top = 1 - up - dn; copyPose(this.S.pose, P); P.rf = P.lf = null;
+      const mix = (i, u, t, d, q = 1) => { P.v[i] = lerp(P.v[i], u * up + t * top + d * dn, q); };
+      mix(RL, -8 - 16 * F + 22 * B, 42 - 12 * F + 14 * B, 2 + 6 * F - 12 * B); mix(RL + 2, -34 - 24 * F + 16 * B, -56 - 8 * F + 14 * B, -20 + 2 * F - 6 * B); mix(LL, 24 + 40 * F + 6 * B, 74, 24 + 10 * F - 6 * B); mix(LL + 2, -20 - 2 * F + 6 * B, -34, 0 + 6 * F - 8 * B);
+      P.v[RL + 1] = P.v[LL + 1] = 6; P.v[FT] = 48 * up + 26 * top - 8 * dn;
+      mix(RA, 124, 58, 44, .85); mix(RA + 1, 14, 22, 36); mix(RA + 2, 156, 128, 96, .85); mix(RA + 3, 6, 10, 18); mix(LA, 108, 72, 72, .85); mix(LA + 1, 14, 20, 32); mix(LA + 2, 148, 124, 106, .85); mix(LA + 3, 6, 8, 16);
+      mix(LEAN, 3 + 13 * w, 15 + 8 * w, 10 + 4 * w); mix(ARCH, -9, 13, 7); mix(NOD, -9, 3, 10);
+      if (this.jumps === 0 && !this.flip && this.t < 12) { const q = Math.sin(Math.PI * this.t / 12) * .8; for (const [i, v] of [[RL, 84], [RL + 2, -52], [LL, 100], [LL + 2, -34], [LEAN, 24], [ARCH, 16]]) P.v[i] = lerp(P.v[i], v, q); } /* second saut sur place : les genoux se ramassent puis repoussent */
       if (this.flip > 0) { /* salto : groupé au milieu, ouvert avant le sol, dans le sens du saut */
         const u = 1 - this.flip, q = Math.pow(Math.sin(Math.PI * clamp(u * 1.04, 0, 1)), .7), bk = this.flipW * this.dir < 0; P.v[PITCH] = 360 * lerp(u, smooth(u), .55) * this.flipW * this.dir;
         for (const [i, v] of bk ? TUCKB : TUCKF) P.v[i] = lerp(P.v[i], v, q);
@@ -121,9 +127,16 @@ class Fighter {
     } else if (R[s]) evalKeys(R[s], this.t, A);
     else {
       this.loco(this.P, dt); let d = 0;
-      if (s === 'squat') d = 20 * smooth(clamp(this.t / 4, 0, 1)); if (s === 'land') d = 13 * (1 - smooth(clamp(this.t / this.dur, 0, 1)));
-      this.P.h -= d; this.P.v[LEAN] += d * .7;
-      if (s === 'squat') { const q = d / 20; for (const i of [RA, LA]) { this.P.v[i] -= 62 * q; this.P.v[i + 2] -= 84 * q; } this.P.v[HX] -= this.cmd.x * this.dir * 5 * q; } /* bras en arrière pour l'élan */
+      const P = this.P, to = (l, q) => { for (const [i, v] of l) P.v[i] = lerp(P.v[i], v, q); };
+      if (s === 'squat') { /* élan : on se ramasse, bras en arrière, puis les jambes se tendent jusqu'à la pointe des pieds et les bras montent */
+        const c = smooth(clamp(this.t / 2.6, 0, 1)), e = Math.pow(clamp((this.t - 2.4) / 3.2, 0, 1), 1.3), w = this.cmd.x * this.dir;
+        to(CROUCH, c); P.h = lerp(P.h, 41, c); to(PUSH, e); P.h = lerp(P.h, 70, e); P.v[LEAN] += 13 * w * e; P.v[HX] += w * (10 * e - 4 * c); for (const k of ['rf', 'lf']) if (P[k]) { P[k][0] *= 1 - .3 * c; P[k][1] *= 1 - c; }
+      }
+      if (s === 'land') { /* réception : les genoux encaissent selon la vitesse de chute, les bras retombent */
+        const m = clamp(this.imp / 11, .35, 1.15), q = m * (this.t < 3.5 ? smooth(this.t / 3.5) : 1 - .45 * smooth(clamp((this.t - 3.5) / Math.max(1, this.dur - 3.5), 0, 1)));
+        d = 11 * q; to(ABSORB, .8 * Math.min(1, q)); P.v[LEAN] += 14 * q + clamp(this.vx * this.dir, -4, 4) * 1.5 * q;
+      }
+      P.h -= d;
       solvePose(this.P, A);
     }
   }
@@ -299,7 +312,7 @@ function stepFighter(f, gdt) {
   for (const k in f.buf) if (f.buf[k] > 0) f.buf[k] -= dt;
   for (const k in f.flash) if (f.flash[k] > 0) f.flash[k] -= dt; if (f.guardFx > 0) f.guardFx -= dt;
   if (f.ground && f.vx * f.dir > 4.2) f.runT = 16; else if (f.runT > 0) f.runT -= dt; /* l'élan compte encore un instant après la course */
-  if (f.counter > 0) f.counter -= dt; if (f.inv > 0) f.inv -= dt; if (f.parryCd > 0) f.parryCd -= dt; if (f.comboT > 0 && (f.comboT -= dt) <= 0) f.combo = 0; if (f.flip > 0) { const g = floorAt(f.x, f.y + 20), left = g > -1e8 ? (f.vy + Math.sqrt(Math.max(0, f.vy * f.vy + 2 * GRAV * Math.max(0, f.y - g)))) / GRAV - 3 : 99; f.flip = Math.max(0, f.flip - dt * Math.max(1 / 42, f.flip / Math.max(2, left))); }
+  if (f.counter > 0) f.counter -= dt; if (f.inv > 0) f.inv -= dt; if (f.parryCd > 0) f.parryCd -= dt; if (f.comboT > 0 && (f.comboT -= dt) <= 0) f.combo = 0; if (f.flip > 0) { const left = airTime(f) - 3; f.flip = Math.max(0, f.flip - dt * Math.max(1 / 42, f.flip / Math.max(2, left))); }
   if (f.dodgeT > 0 && f.state !== 'dodge') f.dodgeT -= dt; if (f.grdT > 0) f.grdT -= dt; else f.grd = Math.min(100, f.grd + .55 * dt);
   f.guardT += dt; const s = f.state;
   if (f.alive) (ST[s] || ST.stand)(f, dt, c);
@@ -331,14 +344,14 @@ const ST = {
   },
   squat(f, dt, c) {
     f.vx *= Math.pow(.97, dt); if (c.y > .4 && (f.buf.P > 0 || f.buf.K > 0 || f.buf.T > 0) && tryAct(f)) return;
-    if (f.t >= 5) { f.ground = false; f.plat = null; f.vy = 11.4 * (.62 + .38 * f.legs * 2 - .38) ; f.vx = clamp(f.vx + c.x * 1.6, -5.2, 5.2); f.jumps = 1; f.adodge = 1; dust(f.x, f.y, 3); G.sound('jump', f); f.go('air', 16, .9, .2); }
+    if (f.t >= 6.2) { f.ground = false; f.plat = null; f.vy = 11.4 * (.62 + .38 * f.legs * 2 - .38) ; f.vx = clamp(f.vx + c.x * 1.6, -5.2, 5.2); f.jumps = 1; f.adodge = 1; dust(f.x, f.y, 3); G.sound('jump', f); f.go('air', 17, 1, .06); }
   },
   air(f, dt, c) {
-    if (f.ground) { f.dur = 7; f.crouch = 0; dust(f.x, f.y, 4); G.sound('land', f); return f.go('land', 26, 1, .2); }
+    if (f.ground) { f.dur = 8; f.crouch = 0; dust(f.x, f.y, 4); G.sound('land', f); return f.go('land', 26, 1, .2); }
     f.vx = clamp(f.vx + c.x * .3 * dt, -Math.max(4.4, Math.abs(f.vx)), Math.max(4.4, Math.abs(f.vx)));
     const e = f.enemy; if (e && Math.abs(e.x - f.x) > 30 && f.t < 4) face(f, Math.sign(e.x - f.x));
     if (tryAct(f)) return; if (f.adodge && take(f, 'D')) return startDodge(f);
-    if (f.jumps > 0 && take(f, 'J')) { f.jumps--; f.vy = 10.2 * (.8 + .2 * f.legs); f.vx = c.x ? c.x * 4.2 : f.vx; f.flipW = Math.abs(f.vx) > 1.2 ? Math.sign(f.vx) : 0; f.flip = f.flipW ? 1 : 0; G.sound('jump', f); f.go('air', 20, .9, .15); }
+    if (f.jumps > 0 && take(f, 'J')) { f.jumps--; f.vy = 10.2 * (.8 + .2 * f.legs); f.vx = c.x ? c.x * 4.2 : f.vx; f.flipW = Math.abs(f.vx) > 1.2 ? Math.sign(f.vx) : 0; f.flip = f.flipW ? 1 : 0; G.sound('jump', f); f.go('air', 26, 1, .1); }
     if (c.y < -.6 && f.vy < 1 && f.vy > -9) f.vy -= .5 * dt; ledge(f, c);
   },
   land(f, dt) { f.vx *= Math.pow(.8, dt); if (f.t > 3 && (tryAct(f) || (f.buf.D > 0 && take(f, 'D') && (startDodge(f), true)))) return; if (f.t >= f.dur) free(f); },
@@ -448,7 +461,7 @@ function physics(f, dt) {
   if (!f.ground && f.y < -10 && Math.abs(f.x) < W + 12) { const e = Math.sign(f.x) || 1, g = W + 12 - Math.abs(f.x); f.x += e * (g > 40 ? g : Math.min(g, 2.4 * dt)); if (f.vx * e < 0) f.vx = 0; }
   if (f.x < -W - 340 || f.x > W + 340 || f.y < -400 - (f.low ? DROP : 0)) eject(f);
 }
-function land(f, y, p) { f.sqv = Math.min(f.sqv, f.vy * .42); f.y = y; f.ground = true; f.plat = p; f.vy = 0; f.jumps = 1; f.adodge = 1; f.regrab = 3; }
+function land(f, y, p) { f.imp = -f.vy; f.sqv = Math.min(f.sqv, f.vy * .42); f.y = y; f.ground = true; f.plat = p; f.vy = 0; f.jumps = 1; f.adodge = 1; f.regrab = 3; }
 ST.koair = () => {};
 function eject(f) { if (f.out) return; f.out = true; f.alive = false; G.sound('eject', f); G.shake = 5; pop('Éjecté !', clamp(f.x, -G.stage.W - 200, G.stage.W + 200), Math.max(f.y + 60, -180), true); }
 
