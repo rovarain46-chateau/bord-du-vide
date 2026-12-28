@@ -63,6 +63,7 @@ Chaque ligne a son critère. « Fait » veut dire vérifié, pas seulement écri
 - Réglages, « Mes musiques » : ajoute un dossier ou des morceaux. Ils restent dans l'appareil et ne partent jamais en ligne.
 - Ordre au hasard sans répétition, nouveau morceau au combat suivant, volume égalisé, titre et « Morceau suivant » dans la pause.
 - Chaque titre peut être retiré du programme ; la musique composée par le jeu reste disponible.
+- Volumes séparés dans les réglages et dans la pause : général, musique, coups et chocs, annonces et menus.
 - Les clips partagés gardent seulement les bruits du combat.
 
 ## Ensuite

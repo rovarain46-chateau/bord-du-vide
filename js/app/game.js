@@ -1,9 +1,9 @@
 'use strict';
 /* Déroulement d'un match : combattants, manches, score. Aucun élément d'interface ici, seulement des appels à UI. */
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
-const Opt = Object.assign({ vol: 70, mus: 55, mine: 1, speed: 1, vib: 1, shake: 1, pad: 1, left: 0, pads: null }, LS.get('bdv-options', {}));
+const Opt = Object.assign({ vol: 70, mus: 55, mine: 1, gen: 100, ann: 100, speed: 1, vib: 1, shake: 1, pad: 1, left: 0, pads: null }, LS.get('bdv-options', {}));
 const SPEEDS = [['Posée', .72], ['Normale', .85], ['Vive', 1]];
-Opt.save = () => { LS.set('bdv-options', Object.assign({}, Opt)); Opt.apply(); }; Opt.apply = () => { G.tempo = SPEEDS[Opt.speed][1]; Snd.vol(Opt.vol / 100); Zik.vol(Opt.mus / 100); };
+Opt.save = () => { LS.set('bdv-options', Object.assign({}, Opt)); Opt.apply(); }; Opt.apply = () => { G.tempo = SPEEDS[Opt.speed][1]; Snd.vol(Opt.gen / 100); Snd.fx = Opt.vol / 70; Snd.ui = Opt.ann / 100; Zik.vol(Opt.mus * Opt.gen / 1e4); };
 const DEF = { mode: 'duel', pals: '0', size: 1, level: 1, stage: 'falaise', rounds: 2, loop: 0, dummy: 'stand', slots: [{ ctrl: 'p1', style: 'boxe', color: 0, skin: 1 }, { ctrl: 'ai', style: 'tkd', color: 1, skin: 2 }, { ctrl: 'ai', style: 'capo', color: 4, skin: 4 }, { ctrl: 'ai', style: 'lutte', color: 5, skin: 6 }] };
 /* modes : duel · equipe · parcours · spectateur · entrainement · survie · tournoi · live · lecon · wifi */
 const ROUTE = [
