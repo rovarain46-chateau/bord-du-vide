@@ -1,0 +1,37 @@
+Android 14 versionName=113.0.5672.136 Physical size: 1080x2400
+TotalTime: 5721 WaitTime: 5743
+[ok] ouverture sans connexion : {"titre":"Bord du vide","ecran":"home","large":true,"taille":[866,412,2.625],"polices":3,"sw":0,"manifeste":200,"tactile":false}
+[ok] paysage
+[ok] polices sans connexion : 3
+[ok] pas de service worker
+[ok] écran de choix
+[ok] combat lancé : {"ecran":"play","ips":11,"visee":2}
+[ok] retour met en pause
+[ok] retour reprend
+[ok] pause quand on quitte l’appli
+[ok] retour à l’accueil
+Failed to write while dumping service activity: Broken pipe
+[ok] retour quitte
+[ok] image à partager
+[ok] feuille de partage : ["partage ouvert, 91280 octets"]
+/tmp/essaison.wav: 1 file pushed, 0 skipped. 6.9 MB/s (320044 bytes in 0.044s)
+indexation Result: Bundle[{}]
+[ok] choix de musiques : [680,"choix de musiques ouvert","topResumedActivity=ActivityRecord{395f4eb u0 com.google.android.documentsui/com.android.documentsui.picker.PickActivity "]
+[ok] choix rouvert après annulation
+[ok] son trouvé dans le téléphone
+[ok] musique du téléphone jouée : {"n":1,"titre":"essaison","joue":true,"note":""}
+[ok] volumes réglables
+[ok] réglages gardés
+[ok] contrôle de version : ["version du téléphone plus récente"]
+[ok] l’appli crée une partie : {"role":"host","code":"K06DT","adresse":"http://10.0.2.16:8471","ip":"10.0.2.16"}
+[ok] un appareil rejoint l’appli : ["guest",2]
+[ok] l’invité reçoit le combat : {"ecran":"play","live":true,"images":30}
+[ok] l’hôte reçoit les touches
+[ok] l’appli rejoint avec le code : {"role":"guest","n":2,"note":"L’hôte va lancer le combat."}
+[ok] l’appli reçoit le combat : {"ecran":"play","live":true,"images":59}
+[ok] coupure annoncée
+All files should be loaded. Notifying the device.
+[ok] mise à jour seule : {"a":"ANCIENNE Bord du vide","b":"Bord du vide","l1":["nouvelle version prête, 2 fichiers pris sur 25"],"l2":["nouvelle version prête, 2 fichiers pris sur 25","nouvelle version en place","déjà à jour"]}
+[ok] nouvelle version sans connexion
+[ok] aucun plantage : 
+Tout est passé
