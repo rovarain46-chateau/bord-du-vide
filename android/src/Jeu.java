@@ -33,6 +33,7 @@ public class Jeu extends Activity {
   static final Pattern NUMERO = Pattern.compile("<meta name=\"jeu\" content=\"(\\d+)\">");
   private WebView web;
   private Reseau reseau;
+  private ValueCallback<Uri[]> choix;
   private final List<String> arrives = new ArrayList<>();
 
   @Override protected void onCreate(Bundle etat) {
@@ -61,6 +62,14 @@ public class Jeu extends Activity {
       }
       @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { reseau.fermer(); recreate(); return true; }
     });
+    web.setWebChromeClient(new WebChromeClient() {
+      @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> r, FileChooserParams p) {
+        if (choix != null) choix.onReceiveValue(null);
+        choix = r;
+        Intent i = new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("audio/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        try { startActivityForResult(i, 7); Log.i(TAG, "choix de musiques ouvert"); return true; } catch (Exception e) { choix = null; Log.w(TAG, "choix impossible", e); return false; }
+      }
+    });
     /* le service worker du site ferait double emploi avec les fichiers du téléphone */
     ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
       @Override public WebResourceResponse shouldInterceptRequest(WebResourceRequest r) { return absent(); }
@@ -69,6 +78,14 @@ public class Jeu extends Activity {
     web.addJavascriptInterface(new Pont(), "Appli");
     setContentView(web);
     web.loadUrl(SITE);
+  }
+
+  /** Les musiques choisies vont à la page, qui les garde dans le téléphone. */
+  @Override protected void onActivityResult(int n, int res, Intent d) {
+    super.onActivityResult(n, res, d); if (n != 7 || choix == null) return;
+    List<Uri> l = new ArrayList<>();
+    if (res == RESULT_OK && d != null) { android.content.ClipData c = d.getClipData(); if (c != null) for (int i = 0; i < c.getItemCount(); i++) l.add(c.getItemAt(i).getUri()); else if (d.getData() != null) l.add(d.getData()); }
+    choix.onReceiveValue(l.isEmpty() ? null : l.toArray(new Uri[0])); choix = null;
   }
 
   @Override protected void onResume() { super.onResume(); web.onResume(); pleinEcran(); chercher(); }
@@ -94,6 +111,7 @@ public class Jeu extends Activity {
     @JavascriptInterface public void relier(String ip, int n) { reseau.relier(ip, n); }
     @JavascriptInterface public void envoyer(String t) { reseau.envoyer(1, t.getBytes(StandardCharsets.UTF_8)); }
     @JavascriptInterface public void envoyerB(String b) { reseau.envoyer(2, android.util.Base64.decode(b, android.util.Base64.DEFAULT)); }
+    @JavascriptInterface public boolean fichiers() { return true; }
     @JavascriptInterface public void fermer() { reseau.fermer(); }
     @JavascriptInterface public void partager(String nom, String type, String b, String texte) { proposer(nom, type, android.util.Base64.decode(b, android.util.Base64.DEFAULT), texte); }
   }

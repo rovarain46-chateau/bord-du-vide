@@ -1,7 +1,7 @@
 'use strict';
 /* Déroulement d'un match : combattants, manches, score. Aucun élément d'interface ici, seulement des appels à UI. */
 const LS = { get(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
-const Opt = Object.assign({ vol: 70, mus: 55, speed: 1, vib: 1, shake: 1, pad: 1, left: 0, pads: null }, LS.get('bdv-options', {}));
+const Opt = Object.assign({ vol: 70, mus: 55, mine: 1, speed: 1, vib: 1, shake: 1, pad: 1, left: 0, pads: null }, LS.get('bdv-options', {}));
 const SPEEDS = [['Posée', .72], ['Normale', .85], ['Vive', 1]];
 Opt.save = () => { LS.set('bdv-options', Object.assign({}, Opt)); Opt.apply(); }; Opt.apply = () => { G.tempo = SPEEDS[Opt.speed][1]; Snd.vol(Opt.vol / 100); Zik.vol(Opt.mus / 100); };
 const DEF = { mode: 'duel', pals: '0', size: 1, level: 1, stage: 'falaise', rounds: 2, loop: 0, dummy: 'stand', slots: [{ ctrl: 'p1', style: 'boxe', color: 0, skin: 1 }, { ctrl: 'ai', style: 'tkd', color: 1, skin: 2 }, { ctrl: 'ai', style: 'capo', color: 4, skin: 4 }, { ctrl: 'ai', style: 'lutte', color: 5, skin: 6 }] };
@@ -28,7 +28,7 @@ const Game = {
   spot(i) { if (Survie.on) return [0, -95, 95, -190][i] ?? 0; return (i % 2 ? 1 : -1) * (Math.min(130, G.stage.W * .42) + (i > 1 ? 82 : 0)); },
   place() { G.f.forEach((f, i) => { const x = this.spot(i); f.spawn(x, -Math.sign(x) || 1); }); G.fx = []; G.pops = []; G.slow = 0; G.ts = 1; G.stop = 0; G.shake = G.punch = 0; G.focus = null; },
   start(quick) {
-    const c = this.cfg, m = c.mode, r = ROUTE[this.route.at]; Snd.init(); if (m !== 'lecon' && m !== 'wifi') LS.set('bordduvide', c);
+    const c = this.cfg, m = c.mode, r = ROUTE[this.route.at]; Snd.init(); this.no = (this.no || 0) + 1; if (m !== 'lecon' && m !== 'wifi') LS.set('bordduvide', c);
     this.build(this.slots(), this.train || m === 'lecon' ? 3 : c.level, m === 'parcours' ? r.stage : this.cup ? Coupe.stage() : m === 'lecon' ? 'falaise' : c.stage);
     if (Survie.on) Survie.prepare(); if (G.f[0].ctrl === 'p1') G.f[0].skin = Prog.wear(G.f[0].skin);
     this.score = [0, 0]; this.need = this.train || m === 'lecon' ? 0 : m === 'parcours' ? r.rounds || 1 : this.cup ? (Coupe.s.w[Coupe.s.r].length === 2 && !Live.boss ? 2 : 1) : Survie.on ? 1 : c.rounds; this.round = 1; this.playing = true; this.paused = false; Input.duo = G.f.some(f => f.ctrl === 'p2') && !Input.touch; Input.clear(); this.speed = 1;

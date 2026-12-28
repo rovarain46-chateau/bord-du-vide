@@ -1,5 +1,5 @@
 'use strict';
-/* Musique composée en direct : thèmes par arène, phrases renouvelées toutes les 32 mesures, intensité qui suit le combat. Aucun fichier à charger. */
+/* Musique composée en direct : thèmes par arène, phrases renouvelées toutes les 32 mesures, intensité qui suit le combat. Aucun fichier à charger. Pistes prend la place si le joueur a ajouté ses musiques. */
 const SONGS = {
   menu: { bpm: 84, root: 50, sc: [0, 2, 3, 7, 8], bass: [0, 0, 3, 4], lead: 'koto', kit: .25, dens: .42 },
   falaise: { bpm: 100, root: 50, sc: [0, 2, 3, 7, 8], bass: [0, 3, 0, 4], lead: 'koto', kit: .8, dens: .55 },
@@ -35,7 +35,7 @@ const Zik = {
     if (id !== this.id) { this.id = id; this.song = SONGS[id]; this.step = 0; this.at = now + .12; this.compose(); }
     /* le ralenti et la pause étouffent la musique */
     const dim = Game.paused || (G.slow > 0 && G.focus && Game.playing); this.bus.gain.setTargetAtTime(on ? this.v * (id === 'menu' ? .34 : .44) * (dim ? .6 : 1) : 0, now, .08); this.low.frequency.setTargetAtTime(dim ? 480 : 16000, now, dim ? .05 : .25);
-    if (!on) { this.at = now + .1; return; }
+    if (Pistes.tick(on) || !on) { this.at = now + .1; return; }
     const F = Game.playing ? G.f.filter(f => f.alive && !f.out) : [], hot = F.length ? Math.max(...F.map(f => Math.max(f.show.h, f.show.b))) / 100 : 0; this.heat = lerp(this.heat, Survie.on ? clamp(.35 + Survie.wave * .06, 0, 1) : hot, .01);
     const sp = 60 / this.song.bpm / 4; if (this.at < now - .3) this.at = now + .05; while (this.at < now + .22) { this.beat(this.at, sp); this.at += sp; this.step++; }
   },

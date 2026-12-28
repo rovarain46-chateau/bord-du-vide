@@ -1,6 +1,6 @@
 /* Réseau d'abord : une nouvelle version est prise dès l'ouverture. Le cache ne sert que sans connexion. */
 const CACHE = 'bord-du-vide';
-const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'icones/icone-192.png', 'icones/icone-512.png', ...['pose', 'moves', 'fighter', 'body', 'touch', 'ai'].map(f => `js/moteur/${f}.js`), ...['input', 'audio', 'render', 'skins', 'musique', 'game', 'progres', 'modes', 'partage', 'ui', 'keys', 'pads', 'lesson', 'qr', 'net', 'live', 'main'].map(f => `js/app/${f}.js`)];
+const FILES = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'icones/icone-192.png', 'icones/icone-512.png', ...['pose', 'moves', 'fighter', 'body', 'touch', 'ai'].map(f => `js/moteur/${f}.js`), ...['input', 'audio', 'render', 'skins', 'musique', 'pistes', 'game', 'progres', 'modes', 'partage', 'ui', 'keys', 'pads', 'lesson', 'qr', 'net', 'live', 'main'].map(f => `js/app/${f}.js`)];
 addEventListener('install', e => { skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'no-cache' }))))); });
 addEventListener('activate', e => e.waitUntil(clients.claim()));
 addEventListener('fetch', e => {

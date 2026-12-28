@@ -58,6 +58,13 @@ Chaque ligne a son critère. « Fait » veut dire vérifié, pas seulement écri
 - Mouvements : esquives et étourdissement sans temps mort, quatre célébrations et quatre saluts, un par style.
 - Son : un coup reçu juste après l'activation du son pouvait arrêter le combat. Corrigé.
 
+## V2.6 : tes musiques
+
+- Réglages, « Mes musiques » : ajoute un dossier ou des morceaux. Ils restent dans l'appareil et ne partent jamais en ligne.
+- Ordre au hasard sans répétition, nouveau morceau au combat suivant, volume égalisé, titre et « Morceau suivant » dans la pause.
+- Chaque titre peut être retiré du programme ; la musique composée par le jeu reste disponible.
+- Les clips partagés gardent seulement les bruits du combat.
+
 ## Ensuite
 
 1. Essai sur de vrais téléphones : taille des boutons, fluidité, vibrations.
