@@ -16,7 +16,7 @@ const bouton = t => `[...document.querySelectorAll('button')].find(e=>e.offsetPa
 let fini = false; process.on('exit', c => { if (!fini && !c) { console.log('ERREUR essai interrompu avant la fin'); process.exitCode = 1; } });
 (async () => {
   console.log('Android', sh('getprop ro.build.version.release'), sh('dumpsys package com.google.android.webview | grep versionName | head -1'), sh('wm size'));
-  sh('settings put secure immersive_mode_confirmations confirmed');
+  sh('settings put secure immersive_mode_confirmations confirmed'); sh('settings put global hide_error_dialogs 1'); /* les fenêtres d'erreur du système couvrent le jeu ; ses plantages sont lus à la fin */
   /* 1. toute première ouverture sans aucune connexion */
   net(false); await wait(2000); pose('final.apk'); sh('logcat -c'); console.log(start().split('\n').filter(l => /Time/.test(l)).join(' ')); await wait(6000); await brancher(); await wait(3000); decal = Math.max(0, 2400 - await ev('return innerWidth*devicePixelRatio'));
   const e = await ev(`await document.fonts.ready;const m=await fetch('manifest.webmanifest').then(r=>r.status);return {titre:document.title,ecran:Game.screen,large:innerWidth>innerHeight,taille:[innerWidth,innerHeight,devicePixelRatio],polices:[...document.fonts].filter(f=>f.status==='loaded').length,sw:(await navigator.serviceWorker.getRegistrations()).length,manifeste:m,tactile:Input.touch}`);
